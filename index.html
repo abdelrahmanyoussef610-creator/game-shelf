@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The name of the site lives in shelf-data.js (SHELF.name). The text in these tags is only
+     what shows before the script runs; shelf.js replaces it with the name from the data. -->
+<title data-ar="رف الألعاب" data-en="The game shelf">رف الألعاب</title>
+<meta name="description" data-ar="ألعاب البلايستيشن اللي عندي، وتروفيات كل لعبة ونسبة الإنجاز اللي بتطلع منها. من غير أسعار ولا روابط متجر." data-en="The PlayStation games I own, each one's trophies and the completion that comes out of them. No prices and no store links." content="ألعاب البلايستيشن اللي عندي، وتروفيات كل لعبة ونسبة الإنجاز اللي بتطلع منها. من غير أسعار ولا روابط متجر.">
+<meta name="theme-color" content="#080C1A">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23080C1A'/%3E%3Cpath d='M7 5h10v4a5 5 0 0 1-10 0z' fill='none' stroke='%23FFD54A' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M12 13v4M9 20h6M10 17h4' stroke='%23FFD54A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shelf.css">
+</head>
+<body>
+<header class="sh-hdr">
+  <div class="sh-hdr-in">
+    <a class="sh-brand" href="./"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFD54A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5H4.5a3 3 0 0 0 3 3.4M17 5h2.5a3 3 0 0 1-3 3.4"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/></svg><span data-name>رف الألعاب</span></a>
+    <button class="sh-lang" id="langbtn" type="button" aria-label="language">EN</button>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="wrap hero-in">
+      <span class="eyebrow"><span class="t-ar">بلايستيشن</span><span class="t-en">PlayStation</span></span>
+      <h1><span data-name>رف الألعاب</span></h1>
+      <p class="lead"><span class="t-ar">كل لعبة بلايستيشن عندي، وتروفياتها: اللي خدته، واللي فاضل، والنسبة اللي بتطلع منهم. من غير أسعار ولا روابط متجر.</span><span class="t-en">Every PlayStation game I own, and its trophies: what I have earned, what is left, and the percentage that comes out of them. No prices and no store links.</span></p>
+    </div>
+  </section>
+  <div class="wrap sec" id="shelf"></div>
+  <noscript><div class="wrap sec"><div class="card"><p><span class="t-ar">الصفحة بتترسم بالجافاسكريبت، من غيرها مش هيبان.</span><span class="t-en">The page is drawn by JavaScript; without it, it does not show.</span></p></div></div></noscript>
+</main>
+<footer class="sh-ftr">
+  <div class="wrap sh-ftr-in">
+    <p class="sh-ftr-name"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFD54A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5H4.5a3 3 0 0 0 3 3.4M17 5h2.5a3 3 0 0 1-3 3.4"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/></svg><span data-name>رف الألعاب</span></p>
+    <p class="sh-ftr-year">© <span id="yr">2026</span></p>
+  </div>
+</footer>
+<script src="shelf-data.js"></script>
+<script src="shelf.js"></script>
+</body>
+</html>
