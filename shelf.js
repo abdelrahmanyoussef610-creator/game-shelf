@@ -1,4 +1,4 @@
-/* Draws the shelf from window.SHELF.blocks (shelf-data.js).
+/* Draws the shelf from window.SHELF.blocks (shelf-data.js) and runs the language switch.
    Nothing about the content lives here: add a game or a block in the data file and it appears. */
 (function () {
   'use strict';
@@ -80,19 +80,24 @@
   }
 
   var STATE = {
-    done:    { cls: 'done',    ar: 'خلصتها',      en: 'Finished' },
-    playing: { cls: 'playing', ar: 'شغّال عليها',  en: 'Playing' },
-    unset:   { cls: 'unset',   ar: 'من غير أرقام', en: 'No numbers yet' }
+    done:    { cls: 'sh-done',    ar: 'خلصتها',     en: 'Finished' },
+    playing: { cls: 'sh-playing', ar: 'شغّال عليها', en: 'Playing' }
   };
-
-  function gamesBlock(b) { return b && b.kind === 'games' ? b : null; }
 
   function allGames() {
     var out = [];
     BLOCKS.forEach(function (b) {
-      if (gamesBlock(b) && b.items) out = out.concat(b.items);
+      if (b.kind === 'games' && b.items) out = out.concat(b.items);
     });
     return out;
+  }
+
+  /* a game with any recorded number is on the go; one with nothing stays blank.
+     An explicit state in the data always wins. */
+  function stateOf(g) {
+    if (g.state) return g.state;
+    var anyNumber = hasCounts(g.trophies) || typeof g.hours === 'number' || typeof g.rating === 'number';
+    return anyNumber ? 'playing' : '';
   }
 
   function tally() {
@@ -121,85 +126,59 @@
     return rated.concat(unrated);
   }
 
-  var TROPHY_SVG = '<svg class="sh-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5H4.5a3 3 0 0 0 3 3.4M17 5h2.5a3 3 0 0 1-3 3.4"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/></svg>';
-
   function row(label, value, unset) {
     return '<div class="sh-row"><dt>' + bi(label) + '</dt>' +
       '<dd class="' + (unset ? 'unset' : '') + '">' + value + '</dd></div>';
   }
 
-  /* a game with any recorded number is on the go; one with nothing stays "no numbers yet".
-     An explicit state in the data always wins. */
-  function stateOf(g) {
-    if (g.state) return g.state;
-    var anyNumber = hasCounts(g.trophies) || typeof g.hours === 'number' || typeof g.rating === 'number';
-    return anyNumber ? 'playing' : 'unset';
-  }
-
   function card(g) {
     var state = stateOf(g);
-    var st = STATE[state] || STATE.unset;
+    var st = STATE[state];
     var known = hasCounts(g.trophies);
-    var hasTotalOnly = !known && hasTotal(g.trophies);
+    var totalOnly = !known && hasTotal(g.trophies);
     var p = known ? pct(g.trophies.earned, g.trophies.total) : null;
     var left = known ? (g.trophies.total - g.trophies.earned) : null;
 
     var count = known
       ? num(g.trophies.earned) + ' / ' + num(g.trophies.total)
-      : (hasTotalOnly ? '— / ' + num(g.trophies.total) : '— / —');
-    var sub = known
-      ? '<span class="t-ar">فاضل ' + num(left) + '</span><span class="t-en">' + num(left) + ' left</span>'
-      : (hasTotalOnly
-          ? bi({ ar: 'اللي خدته مش مسجّل', en: 'earned not recorded' })
-          : bi({ ar: 'مش مسجّلة', en: 'not recorded' }));
-    var pctTxt = p == null ? '—' : p + '%';
+      : (totalOnly ? '— / ' + num(g.trophies.total) : '— / —');
+    var label = known
+      ? bi({ ar: 'فاضل ' + left, en: left + ' left' })
+      : bi({ ar: 'تروفي', en: 'trophies' });
 
     var stuckTxt, stuckUnset;
     if (g.stuck) { stuckTxt = bi(g.stuck); stuckUnset = false; }
     else if (state === 'done') { stuckTxt = bi({ ar: 'خلصتها كلها', en: 'finished it' }); stuckUnset = false; }
     else { stuckTxt = '—'; stuckUnset = true; }
 
-    var ratingTxt = typeof g.rating === 'number'
-      ? '<span dir="ltr">' + num(g.rating) + ' / 10</span>'
-      : '<span dir="ltr">— / 10</span>';
+    var ratingTxt = '<span dir="ltr">' + (typeof g.rating === 'number' ? num(g.rating) : '—') + ' / 10</span>';
 
     var hoursTxt = typeof g.hours === 'number'
       ? '<span class="t-ar"><bdi>' + num(g.hours) + '</bdi> ساعة</span><span class="t-en"><bdi>' + num(g.hours) + '</bdi> h</span>'
       : '—';
 
     return '' +
-      '<article class="sh-card' + (state === 'done' ? ' is-done' : '') + '">' +
+      '<article class="sh-card">' +
         '<div class="sh-head">' +
           '<h3 class="sh-name"><bdi>' + bi(g.name) + '</bdi></h3>' +
-          (state === 'unset' ? '' : '<span class="sh-state ' + st.cls + '">' + bi({ ar: st.ar, en: st.en }) + '</span>') +
+          (st ? '<span class="' + st.cls + '">' + bi({ ar: st.ar, en: st.en }) + '</span>' : '') +
         '</div>' +
         (g.detail ? '<p class="sh-detail">' + bi(g.detail) + '</p>' : '') +
         '<div class="sh-troph">' +
-          TROPHY_SVG +
-          '<span class="sh-troph-txt">' +
-            '<span class="sh-troph-n' + (known ? '' : ' unset') + '" dir="ltr">' + count + '</span>' +
-            '<span class="sh-troph-sub">' + sub + '</span>' +
-          '</span>' +
-          (p == null ? '' : '<span class="sh-pct" dir="ltr">' + pctTxt + '</span>') +
+          '<span class="sh-tnum' + (known ? '' : ' unset') + '" dir="ltr">' + count + '</span>' +
+          '<span class="sh-tlab">' + label + '</span>' +
+          (p == null ? '' : '<span class="sh-pct" dir="ltr">' + p + '%</span>') +
         '</div>' +
-        (known
-          ? '<div class="sh-bar" role="img" aria-label="' + esc(p + '%') + '"><span style="inline-size:' + p + '%"></span></div>'
-          : '') +
+        (p == null ? '' : '<div class="sh-bar" role="img" aria-label="' + esc(p + '%') + '"><span style="inline-size:' + p + '%"></span></div>') +
         '<dl class="sh-kv">' +
           row({ ar: 'وقفت فين', en: 'Stopped at' }, stuckTxt, stuckUnset) +
           row({ ar: 'تقييمي', en: 'My mark' }, ratingTxt, typeof g.rating !== 'number') +
           row({ ar: 'ساعات اللعب', en: 'Hours played' }, hoursTxt, typeof g.hours !== 'number') +
           (typeof g.gamePercent === 'number'
-            ? row({ ar: 'إنجاز اللعبة', en: 'Game completion' }, '<span dir="ltr">' + num(g.gamePercent) + '%</span>', false)
+            ? row({ ar: 'إنجاز اللعبة', en: 'Game completion' }, '<span class="sh-pcom" dir="ltr">' + num(g.gamePercent) + '%</span>', false)
             : '') +
         '</dl>' +
       '</article>';
-  }
-
-  function sectionTitle(b) {
-    if (!b.title) return '';
-    return '<div class="sh-sec-h"><h2>' + bi(b.title) + '</h2>' +
-      (b.sub ? '<p>' + bi(b.sub) + '</p>' : '') + '</div>';
   }
 
   function versusRows(b) {
@@ -231,36 +210,35 @@
   }
 
   var RENDER = {
-    /* the numbers at the top, counted from the games below */
+    /* the numbers, in one line under the name */
     stats: function () {
       var t = tally();
       var inGames = t.withTotal ? num(t.totalAll) : '—';
       var mine = t.complete ? num(t.earned) : '—';
-      return '<div class="badges sh-badges">' +
-        '<span class="badge"><b>' + num(t.games) + '</b>' + bi({ ar: 'لعبة على الرف', en: 'games on the shelf' }) + '</span>' +
-        '<span class="badge"><b>' + num(t.done) + '</b>' + bi({ ar: 'خلصتها', en: 'finished' }) + '</span>' +
-        '<span class="badge"><b dir="ltr">' + inGames + '</b>' + bi({ ar: 'تروفي في الألعاب', en: 'trophies in the games' }) + '</span>' +
-        '<span class="badge"><b dir="ltr">' + mine + '</b>' + bi({ ar: 'خدتها أنا', en: 'earned by me' }) + '</span>' +
-        '</div>';
+      return '<p class="sh-stats">' +
+        '<span class="sh-stat"><b>' + num(t.games) + '</b>' + bi({ ar: 'لعبة', en: 'games' }) + '</span>' +
+        '<span class="sh-stat"><b>' + num(t.done) + '</b>' + bi({ ar: 'خلصتها', en: 'finished' }) + '</span>' +
+        '<span class="sh-stat"><b dir="ltr">' + inGames + '</b>' + bi({ ar: 'تروفي في الألعاب', en: 'trophies in the games' }) + '</span>' +
+        '<span class="sh-stat"><b dir="ltr">' + mine + '</b>' + bi({ ar: 'خدتها أنا', en: 'earned by me' }) + '</span>' +
+        '</p>';
     },
 
     games: function (b) {
-      var items = (b.items || []);
+      var items = b.items || [];
       var anyRated = items.some(function (g) { return typeof g.rating === 'number'; });
-      var html = ordered(items).map(card).join('');
-      return '<section class="sh-sec">' + sectionTitle(b) +
-        '<div class="sh-grid">' + html + '</div>' +
+      return '<section class="sh-sec">' +
+        '<p class="sh-label">' + bi(b.title) + '<span>' + num(items.length) + '</span></p>' +
+        '<div class="sh-grid">' + ordered(items).map(card).join('') + '</div>' +
         (anyRated && b.sortNote ? '<p class="sh-note">' + bi(b.sortNote) + '</p>' : '') +
         '</section>';
     },
 
     versus: function (b) {
       var games = allGames();
-      var anyMine = games.some(function (g) { return hasCounts(g.trophies); });
       var anyHis = games.some(function (g) { return hasCounts(g.vsKareem); });
-      var pill = anyHis ? '' : '<span class="sh-state wait">' + bi(b.waiting) + '</span>';
-      return '<section class="sh-sec"><div class="card">' +
-        '<div class="sh-vs-h">' + (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') + pill + '</div>' +
+      return '<section class="sh-sec"><div class="sh-block">' +
+        '<div class="sh-vs-h">' + (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
+          (anyHis ? '' : '<span class="sh-wait">' + bi(b.waiting) + '</span>') + '</div>' +
         (b.body ? '<p class="sh-note">' + bi(b.body) + '</p>' : '') +
         versusRows(b) +
         '</div></section>';
@@ -289,23 +267,22 @@
       } else {
         inner = '<p class="sh-total-empty">' + bi(b.empty || { ar: 'مفيش أرقام مسجّلة بعد.', en: 'Nothing recorded yet.' }) + '</p>';
       }
-      return '<section class="sh-sec"><div class="card">' +
+      return '<section class="sh-sec"><div class="sh-block">' +
         (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
         inner +
-        (b.body ? '<p class="sh-note">' + bi(b.body) + '</p>' : '') +
         '</div></section>';
     },
 
     /* a reserved place for something not chosen yet */
     slot: function (b) {
-      return '<section class="sh-sec"><div class="card sh-slot">' +
+      return '<section class="sh-sec"><div class="sh-block sh-slot">' +
         (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
-        '<p class="sh-slot-empty">' + bi(b.text || b.empty || { ar: '—', en: '—' }) + '</p>' +
+        '<p>' + bi(b.text || b.empty || { ar: '—', en: '—' }) + '</p>' +
         '</div></section>';
     },
 
     note: function (b) {
-      return '<section class="sh-sec"><div class="card">' +
+      return '<section class="sh-sec"><div class="sh-block">' +
         (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
         (b.body ? '<p>' + bi(b.body) + '</p>' : '') +
         '</div></section>';
