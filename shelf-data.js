@@ -79,9 +79,7 @@ window.SHELF = {
       items: [
         {
           name: { ar: "سبايدر-مان (النسخة المعادة)", en: "Spider-Man (Remastered)" },
-          state: "done",
           trophies: { total: 79, earned: 0 },
-          gamePercent: 100,
           detail: { ar: "القصة والإضافات، ١ ديسمبر ٢٠٢٦", en: "Story and DLC, 1 December 2026" },
           stuck: null,
           rating: null,
