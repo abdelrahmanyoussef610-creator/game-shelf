@@ -136,15 +136,21 @@
     var st = STATE[state];
     var known = hasCounts(g.trophies);
     var totalOnly = !known && hasTotal(g.trophies);
+    /* his earned count can be known while the game's own list is not: show the count alone */
+    var earnedOnly = !known && !totalOnly && !!g.trophies &&
+      typeof g.trophies.earned === 'number' && g.trophies.earned >= 0;
     var p = known ? pct(g.trophies.earned, g.trophies.total) : null;
     var left = known ? (g.trophies.total - g.trophies.earned) : null;
 
     var count = known
       ? num(g.trophies.earned) + ' / ' + num(g.trophies.total)
-      : (totalOnly ? '— / ' + num(g.trophies.total) : '— / —');
+      : (earnedOnly ? num(g.trophies.earned)
+        : (totalOnly ? '— / ' + num(g.trophies.total) : '— / —'));
     var label = known
       ? bi({ ar: 'فاضل ' + left, en: left + ' left' })
-      : bi({ ar: 'تروفي', en: 'trophies' });
+      : (earnedOnly
+        ? bi({ ar: 'تروفي خدتها', en: 'trophies earned' })
+        : bi({ ar: 'تروفي', en: 'trophies' }));
 
     var stuckTxt, stuckUnset;
     if (g.stuck) { stuckTxt = bi(g.stuck); stuckUnset = false; }
@@ -165,7 +171,7 @@
         '</div>' +
         (g.detail ? '<p class="sh-detail">' + bi(g.detail) + '</p>' : '') +
         '<div class="sh-troph">' +
-          '<span class="sh-tnum' + (known ? '' : ' unset') + '" dir="ltr">' + count + '</span>' +
+          '<span class="sh-tnum' + ((known || earnedOnly) ? '' : ' unset') + '" dir="ltr">' + count + '</span>' +
           '<span class="sh-tlab">' + label + '</span>' +
           (p == null ? '' : '<span class="sh-pct" dir="ltr">' + p + '%</span>') +
         '</div>' +
@@ -213,14 +219,26 @@
     /* the numbers, in one line under the name */
     stats: function () {
       var t = tally();
-      var inGames = t.withTotal ? num(t.totalAll) : '—';
-      var mine = t.complete ? num(t.earned) : '—';
       return '<p class="sh-stats">' +
         '<span class="sh-stat"><b>' + num(t.games) + '</b>' + bi({ ar: 'لعبة', en: 'games' }) + '</span>' +
         '<span class="sh-stat"><b>' + num(t.done) + '</b>' + bi({ ar: 'خلصتها', en: 'finished' }) + '</span>' +
-        '<span class="sh-stat"><b dir="ltr">' + inGames + '</b>' + bi({ ar: 'تروفي في الألعاب', en: 'trophies in the games' }) + '</span>' +
-        '<span class="sh-stat"><b dir="ltr">' + mine + '</b>' + bi({ ar: 'خدتها أنا', en: 'earned by me' }) + '</span>' +
         '</p>';
+    },
+
+    /* the account total as the console itself reports it, in one line with its four kinds */
+    accountTotal: function (b) {
+      var parts = (b.breakdown || []).map(function (x) {
+        return '<span class="sh-stat"><b dir="ltr">' + num(x.n) + '</b>' + bi({ ar: x.ar, en: x.en }) + '</span>';
+      }).join('');
+      return '<section class="sh-sec"><div class="sh-block">' +
+        (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
+        '<div class="sh-total">' +
+          '<span class="sh-total-n" dir="ltr">' + num(b.total) + '</span>' +
+          (b.label ? '<span class="sh-total-sub">' + bi(b.label) + '</span>' : '') +
+        '</div>' +
+        (parts ? '<p class="sh-stats">' + parts + '</p>' : '') +
+        (b.note ? '<p class="sh-total-sub">' + bi(b.note) + '</p>' : '') +
+        '</div></section>';
     },
 
     games: function (b) {
