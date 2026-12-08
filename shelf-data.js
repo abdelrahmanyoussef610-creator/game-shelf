@@ -47,12 +47,30 @@ window.SHELF = {
     { kind: "stats", id: "stats" },
 
     {
+      kind: "accountTotal",
+      id: "account",
+      title: { ar: "إجمالي حسابي", en: "My account total" },
+      label: { ar: "تروفي في الإجمالي", en: "trophies in all" },
+      total: 33,
+      breakdown: [
+        { ar: "بلاتينيوم", en: "Platinum", n: 0 },
+        { ar: "ذهبي", en: "Gold", n: 1 },
+        { ar: "فضي", en: "Silver", n: 3 },
+        { ar: "برونزي", en: "Bronze", n: 29 }
+      ],
+      note: {
+        ar: "الرقم ده من حساب البلايستيشن نفسه، زي ما هو فوق قايمة التروفيات. أرقام كل لعبة تحت من شاشتها.",
+        en: "This is the PlayStation account's own number, as it stands at the top of the trophy list. Each game's number below comes from its own screen."
+      }
+    },
+
+    {
       kind: "games",
       id: "ps5",
       title: { ar: "على الرف", en: "On the shelf" },
       sub: {
-        ar: "عشر ألعاب، كلها على البلايستيشن. تحت كل واحدة: تروفياتها، ووقفت فين، وتقييمك، وساعات اللعب.",
-        en: "Ten games, all on the PlayStation. Under each one: its trophies, where you stopped, your mark, and the hours played."
+        ar: "كل ألعابي على البلايستيشن. تحت كل واحدة: تروفياتها، ووقفت فين، وتقييمك، وساعات اللعب.",
+        en: "Every game I have on the PlayStation. Under each one: its trophies, where you stopped, your mark, and the hours played."
       },
       sortNote: {
         ar: "مرتّبة بتقييمك، الأعلى الأول. اللي من غير تقييم بيقعد في آخر القايمة.",
@@ -62,7 +80,7 @@ window.SHELF = {
         {
           name: { ar: "سبايدر-مان (النسخة المعادة)", en: "Spider-Man (Remastered)" },
           state: "done",
-          trophies: { total: 79, earned: null },
+          trophies: { total: 79, earned: 0 },
           gamePercent: 100,
           detail: { ar: "القصة والإضافات، ١ ديسمبر ٢٠٢٦", en: "Story and DLC, 1 December 2026" },
           stuck: null,
@@ -73,27 +91,27 @@ window.SHELF = {
         },
         {
           name: { ar: "سبايدر-مان: مايلز موراليس", en: "Spider-Man: Miles Morales" },
-          trophies: { total: 50, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 50, earned: 8 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "ريد ديد ريدمبشن ٢", en: "Red Dead Redemption 2" },
-          trophies: { total: 52, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 52, earned: 2 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "جي تي إيه ٥", en: "Grand Theft Auto V" },
-          trophies: { total: 78, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 78, earned: 3 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "كول أوف ديوتي: بلاك أوبس ٣", en: "Call of Duty: Black Ops 3" },
-          trophies: { total: 48, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 48, earned: 5 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "إي إيه إف سي ٢٧ نسخة ألتيميت", en: "EA FC 27 Ultimate Edition" },
-          trophies: { total: 47, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 47, earned: 0 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
@@ -103,17 +121,32 @@ window.SHELF = {
         },
         {
           name: { ar: "فورتنايت", en: "Fortnite" },
-          trophies: { total: 46, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 46, earned: 0 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "روكيت ليج", en: "Rocket League" },
-          trophies: { total: 36, earned: null }, gamePercent: null, detail: null,
+          trophies: { total: 36, earned: 15 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         },
         {
           name: { ar: "أسفلت ليجندز", en: "Asphalt Legends" },
           trophies: { total: 26, earned: null }, gamePercent: null, detail: null,
+          stuck: null, rating: null, hours: null, vsKareem: null, next: null
+        },
+        {
+          name: { ar: "كول أوف ديوتي: بلاك أوبس ٢", en: "Call of Duty: Black Ops II" },
+          trophies: { total: null, earned: 5 }, gamePercent: null, detail: null,
+          stuck: null, rating: null, hours: null, vsKareem: null, next: null
+        },
+        {
+          name: { ar: "أبيكس ليجندز", en: "Apex Legends" },
+          trophies: { total: null, earned: 2 }, gamePercent: null, detail: null,
+          stuck: null, rating: null, hours: null, vsKareem: null, next: null
+        },
+        {
+          name: { ar: "أسترو بلاي روم", en: "Astro's Playroom" },
+          trophies: { total: null, earned: 0 }, gamePercent: null, detail: null,
           stuck: null, rating: null, hours: null, vsKareem: null, next: null
         }
       ]
@@ -132,17 +165,6 @@ window.SHELF = {
     },
 
     {
-      kind: "trophyTotal",
-      id: "trophy-total",
-      title: { ar: "التروفيات كلها", en: "All the trophies" },
-      body: {
-        ar: "ده مجموع تروفيات الألعاب العشرة زي ما هي في قوايمها. اللي خدته أنا بيتحط فوقه أول ما توصل أرقامه، والنسبة تطلع بالقسمة ساعتها.",
-        en: "This is every game's own list added together. What I have earned goes over it once the counts arrive, and the percentage comes out of that division."
-      },
-      empty: { ar: "مفيش أرقام تروفيات مسجّلة بعد.", en: "No trophy counts recorded yet." }
-    },
-
-    {
       kind: "slot",
       id: "next",
       title: { ar: "اللي جاي", en: "Next up" },
@@ -158,8 +180,8 @@ window.SHELF = {
       id: "how",
       title: { ar: "من فين الأرقام", en: "Where the numbers come from" },
       body: {
-        ar: "الشرطة (—) معناها لسه ما اتسجّلش، مش صفر. عدد تروفيات كل لعبة هو عدد تروفياتها في قايمتها على البلايستيشن، من غير حزم الإضافات المدفوعة. أما اللي خدته أنا، وساعات اللعب، وتقييمي، فدول من عندي، والنسبة بتطلع بالقسمة أول ما توصل أرقامي. أي خانة لسه فاضية بتفضل شرطة لحد ما تتقال.",
-        en: "A dash (—) means not logged yet, not zero. Each game's trophy total is the count on its own PlayStation trophy list, without paid expansion packs. What I have earned, the hours played and my mark come from me, and the percentage comes out of a division once those counts arrive. A field stays a dash until it is given."
+        ar: "الشرطة (—) معناها لسه ما اتسجّلش، مش صفر. رقم الإجمالي فوق هو رقم حساب البلايستيشن نفسه. عدد تروفيات كل لعبة، لما يبان، هو عدد قايمتها على البلايستيشن من غير حزم الإضافات المدفوعة؛ واللعبة اللي اتسجّل فيها اللي خدته بس بتظهر بعددها لوحده. ساعات اللعب وتقييمي من عندي.",
+        en: "A dash (—) means not logged yet, not zero. The total at the top is the PlayStation account's own number. Each game's trophy total, where it shows, is the count on its own PlayStation trophy list without paid expansion packs; a game with only its earned count recorded shows that count alone. The hours played and my mark come from me."
       }
     },
 
