@@ -84,9 +84,13 @@
     playing: { cls: 'sh-playing', ar: 'شغّال عليها', en: 'Playing' }
   };
 
+  /* The blocks are read from the data at draw time, not once at load: app.js swaps in a
+     different shelf (his, or the visitor's own) and asks for a redraw. */
+  function blocks() { return (DATA.blocks && DATA.blocks.length) ? DATA.blocks : BLOCKS; }
+
   function allGames() {
     var out = [];
-    BLOCKS.forEach(function (b) {
+    blocks().forEach(function (b) {
       if (b.kind === 'games' && b.items) out = out.concat(b.items);
     });
     return out;
@@ -176,14 +180,16 @@
           (p == null ? '' : '<span class="sh-pct" dir="ltr">' + p + '%</span>') +
         '</div>' +
         (p == null ? '' : '<div class="sh-bar" role="img" aria-label="' + esc(p + '%') + '"><span style="inline-size:' + p + '%"></span></div>') +
-        '<dl class="sh-kv">' +
-          row({ ar: 'وقفت فين', en: 'Stopped at' }, stuckTxt, stuckUnset) +
-          row({ ar: 'تقييمي', en: 'My mark' }, ratingTxt, typeof g.rating !== 'number') +
-          row({ ar: 'ساعات اللعب', en: 'Hours played' }, hoursTxt, typeof g.hours !== 'number') +
-          (typeof g.gamePercent === 'number'
-            ? row({ ar: 'إنجاز اللعبة', en: 'Game completion' }, '<span class="sh-pcom" dir="ltr">' + num(g.gamePercent) + '%</span>', false)
-            : '') +
-        '</dl>' +
+        ((g.stuck || typeof g.rating === 'number' || typeof g.hours === 'number' || typeof g.gamePercent === 'number')
+          ? '<dl class="sh-kv">' +
+              row({ ar: 'وقفت فين', en: 'Stopped at' }, stuckTxt, stuckUnset) +
+              row({ ar: 'تقييمي', en: 'My mark' }, ratingTxt, typeof g.rating !== 'number') +
+              row({ ar: 'ساعات اللعب', en: 'Hours played' }, hoursTxt, typeof g.hours !== 'number') +
+              (typeof g.gamePercent === 'number'
+                ? row({ ar: 'إنجاز اللعبة', en: 'Game completion' }, '<span class="sh-pcom" dir="ltr">' + num(g.gamePercent) + '%</span>', false)
+                : '') +
+            '</dl>'
+          : '') +
       '</article>';
   }
 
@@ -244,6 +250,12 @@
     games: function (b) {
       var items = b.items || [];
       var anyRated = items.some(function (g) { return typeof g.rating === 'number'; });
+      if (!items.length) {
+        return '<section class="sh-sec">' +
+          '<p class="sh-label">' + bi(b.title) + '<span>0</span></p>' +
+          '<div class="sh-block sh-empty"><p>' + bi(b.empty || { ar: 'لسه فاضي.', en: 'Nothing here yet.' }) + '</p></div>' +
+          '</section>';
+      }
       return '<section class="sh-sec">' +
         '<p class="sh-label">' + bi(b.title) + '<span>' + num(items.length) + '</span></p>' +
         '<div class="sh-grid">' + ordered(items).map(card).join('') + '</div>' +
@@ -364,7 +376,7 @@
   var newsAsked = false;
 
   function draw() {
-    var html = BLOCKS.map(function (b) {
+    var html = blocks().map(function (b) {
       var fn = RENDER[b.kind];
       if (!fn) return '';
       try { return fn(b); } catch (e) { return ''; }
