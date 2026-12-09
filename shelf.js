@@ -291,6 +291,16 @@
         '</div></section>';
     },
 
+    /* the latest headlines: the section stays hidden until the fetch returns, so a
+       dead feed leaves no empty box behind */
+    news: function (b) {
+      return '<section class="sh-sec" data-news-sec hidden><div class="sh-block">' +
+        (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
+        (b.note ? '<p class="sh-note">' + bi(b.note) + '</p>' : '') +
+        '<ul class="sh-news"></ul>' +
+        '</div></section>';
+    },
+
     /* a reserved place for something not chosen yet */
     slot: function (b) {
       return '<section class="sh-sec"><div class="sh-block sh-slot">' +
@@ -307,6 +317,38 @@
     }
   };
 
+  /* how long ago, in the reader's language */
+  function ago(at) {
+    var diff = Date.now() - at;
+    if (!(diff > 0)) return { ar: 'الآن', en: 'now' };
+    var mins = Math.floor(diff / 60000);
+    if (mins < 60) return { ar: 'قبل ' + Math.max(1, mins) + ' دقيقة', en: Math.max(1, mins) + 'm ago' };
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return { ar: 'قبل ' + hrs + ' ساعة', en: hrs + 'h ago' };
+    var days = Math.floor(hrs / 24);
+    return days === 1 ? { ar: 'امبارح', en: 'yesterday' } : { ar: 'قبل ' + days + ' يوم', en: days + 'd ago' };
+  }
+
+  function loadNews(sec) {
+    var box = sec.querySelector('.sh-news');
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 9000);
+    fetch('/api/news', ctl ? { signal: ctl.signal, cache: 'no-store' } : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        clearTimeout(timer);
+        var items = (d && d.items) || [];
+        if (!box || !items.length) return;
+        box.innerHTML = items.map(function (it) {
+          var when = it.at ? ago(Date.parse(it.at)) : null;
+          return '<li><a href="' + esc(it.url) + '" rel="noopener noreferrer">' + esc(it.title) + '</a>' +
+            '<span class="sh-news-meta">' + esc(it.source) + (when ? ' · ' + bi(when) : '') + '</span></li>';
+        }).join('');
+        sec.hidden = false;
+      })
+      .catch(function () { clearTimeout(timer); });
+  }
+
   var html = BLOCKS.map(function (b) {
     var fn = RENDER[b.kind];
     if (!fn) return '';
@@ -314,4 +356,7 @@
   }).join('');
 
   root.innerHTML = html || '<p class="sh-slot-empty">—</p>';
+
+  var newsSec = root.querySelector('[data-news-sec]');
+  if (newsSec) loadNews(newsSec);
 })();
