@@ -206,3 +206,25 @@ html[lang="ar"] .sh-btn{font-family:var(--ar);font-size:12.5px}
 @keyframes sh-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sh-card{transition:border-color .18s,transform .18s}
 .sh-card:hover{border-color:var(--line2);transform:translateY(-2px)}
+
+/* ---- the two shelves: his, one press away, and the visitor's own ---- */
+.sh-mode{
+  flex:0 0 auto;background:none;border:1px solid var(--line2);color:var(--body);
+  font:600 12px/1 var(--font);padding:7px 10px;border-radius:6px;cursor:pointer;min-height:32px;
+  transition:color .15s,border-color .15s,background .15s,transform .12s;
+}
+html[lang="ar"] .sh-mode{font-family:var(--ar);font-size:12.5px}
+.sh-mode:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+.sh-mode:active{transform:scale(.97)}
+.sh-mode[aria-pressed="true"]{color:#12151C;background:var(--gold);border-color:var(--gold)}
+@media(max-width:420px){.sh-mode{padding:7px 8px;font-size:11.5px}.sh-nav{display:none}}
+.sh-linkbtn{
+  background:none;border:0;color:var(--faint);font:500 12px/1 var(--font);cursor:pointer;
+  padding:0;text-decoration:underline;text-underline-offset:2px;
+}
+html[lang="ar"] .sh-linkbtn{font-family:var(--ar);font-size:12.5px}
+.sh-linkbtn:hover{color:var(--body)}
+.sh-reset{margin-top:14px}
+.sh-empty{border-style:dashed}
+.sh-empty p{color:var(--dim)}
+.sh-res.is-game{border-color:rgba(255,213,74,.28)}
