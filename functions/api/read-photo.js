@@ -97,9 +97,9 @@ export async function onRequestPost(context) {
   }
 
   const ASKS = [
-    { shape: 'uri-query', inputs: { task: 'query', image, question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400, stream: false } },
-    { shape: 'bytes-query', inputs: { task: 'query', image: bytesFromDataUri(image), question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400, stream: false } },
-    { shape: 'uri-caption', inputs: { task: 'caption', image, caption_length: 'long', stream: false } }
+    { shape: 'uri-query', inputs: { task: 'query', image, question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
+    { shape: 'bytes-query', inputs: { task: 'query', image: bytesFromDataUri(image), question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
+    { shape: 'uri-caption', inputs: { task: 'caption', image, caption_length: 'long' } }
   ];
 
   let out = null, used = '', answer = '', tries = [];
