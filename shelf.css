@@ -138,3 +138,12 @@ html[lang="ar"] .sh-vs-head{letter-spacing:0;text-transform:none;font-size:11px}
 .sh-tnum.unset{color:var(--faint)}
 .sh-playing{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap;line-height:1.5}
 .sh-slot-empty{margin:0;color:var(--dim);font-size:13px}
+
+/* the latest headlines */
+[hidden]{display:none!important}
+.sh-news{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.sh-news li{display:grid;gap:2px;padding-top:10px;border-top:1px solid var(--line)}
+.sh-news li:first-child{padding-top:0;border-top:0}
+.sh-news a{color:var(--txt);font-size:13.5px;line-height:1.5}
+.sh-news a:hover{color:var(--gold);text-decoration:underline}
+.sh-news-meta{color:var(--faint);font-size:11.5px}
