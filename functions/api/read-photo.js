@@ -64,6 +64,9 @@ export async function onRequestPost(context) {
   return json({ names, model: MODEL, raw_length: String(answer || '').length });
 }
 
-export async function onRequestGet() {
-  return json({ error: 'post-only' }, 405);
+/* The page asks this before it shows the photo button, so a visitor never sees a button
+ * whose reader is not there. It answers about the binding only; no picture, no names. */
+export async function onRequestGet(context) {
+  const env = context && context.env;
+  return json({ ready: !!(env && env.AI && typeof env.AI.run === 'function') });
 }
