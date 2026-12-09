@@ -61,6 +61,11 @@ export async function onRequestPost(context) {
     .filter(function (line) { return line.length > 1 && line.length < 120 && !/^[[\]{}]/.test(line); })
     .slice(0, 80);
 
+  if (!names.length) {
+    let dbg = '';
+    try { dbg = JSON.stringify(out).slice(0, 500); } catch (e) { dbg = 'unprintable'; }
+    return json({ names, model: MODEL, raw_length: String(answer || '').length, debug: dbg });
+  }
   return json({ names, model: MODEL, raw_length: String(answer || '').length });
 }
 
