@@ -71,16 +71,24 @@ export async function onRequestPost(context) {
       }
       buf += dec.decode();
       let acc = '';
+      let sawJson = false;
       for (const line of buf.split('\n')) {
-        const t = line.trim();
-        if (!t.startsWith('data:')) continue;
-        const payload = t.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-        try {
-          const j = JSON.parse(payload);
-          if (j && typeof j.response === 'string') acc += j.response;
-          else if (j && typeof j.answer === 'string') acc += j.answer;
-        } catch (e) {}
+        let t = line.trim();
+        if (!t) continue;
+        if (t.startsWith('data:')) t = t.slice(5).trim();
+        if (!t || t === '[DONE]') continue;
+        if (t.charAt(0) === '{') {
+          try {
+            const j = JSON.parse(t);
+            sawJson = true;
+            if (typeof j === 'string') acc += j;
+            else if (j && typeof j.chunk === 'string') acc += j.chunk;
+            else if (j && typeof j.response === 'string') acc += j.response;
+            else if (j && typeof j.answer === 'string') acc += j.answer;
+            continue;
+          } catch (e) { sawJson = true; }
+        }
+        if (!sawJson) acc += t + '\n';
       }
       return acc || buf.slice(0, 4000);
     }
