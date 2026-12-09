@@ -165,10 +165,16 @@ html[lang="ar"] .sh-input{font-family:var(--ar)}
 .sh-hint{margin:10px 0 0;color:var(--faint);font-size:12px}
 .sh-res-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .sh-res{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"chip name action" "chip game action";
+  column-gap:9px;row-gap:1px;align-items:center;
   padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);
   animation:sh-in .2s ease-out both;
 }
+.sh-res > .sh-chip{grid-area:chip}
+.sh-res > .sh-res-t{grid-area:name}
+.sh-res > .sh-res-g{grid-area:game}
+.sh-res > .sh-btn,.sh-res > .sh-added,.sh-res > .sh-off{grid-area:action;justify-self:end}
 .sh-res.is-on{border-color:rgba(95,207,139,.35)}
 @keyframes sh-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sh-res{animation:none}.sh-card{transition:none}.sh-card:hover{transform:none}}
@@ -178,8 +184,8 @@ html[lang="ar"] .sh-input{font-family:var(--ar)}
 .sh-chip-g i{background:var(--gold);box-shadow:0 0 8px rgba(255,213,74,.5)}
 .sh-chip-s i{background:#C9D2E3}
 .sh-chip-b i{background:#C08A5E}
-.sh-res-t{flex:1 1 140px;min-width:0;font-size:13px;font-weight:600;color:var(--txt);overflow-wrap:anywhere}
-.sh-res-g{flex:0 1 auto;min-width:0;font-size:11.5px;color:var(--dim);overflow-wrap:anywhere}
+.sh-res-t{min-width:0;font-size:13px;font-weight:600;color:var(--txt);overflow-wrap:anywhere}
+.sh-res-g{min-width:0;font-size:11.5px;color:var(--dim);overflow-wrap:anywhere}
 .sh-added{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--ok)}
 .sh-added::before{content:"✓ "}
 .sh-off{flex:0 0 auto;font-size:11px;color:var(--faint)}
