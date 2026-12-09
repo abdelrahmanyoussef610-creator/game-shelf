@@ -40,21 +40,71 @@ export async function onRequestPost(context) {
     return json({ error: 'no-ai-binding', detail: 'The AI binding is not set on this project.' }, 501);
   }
 
-  let out;
-  try {
-    out = await env.AI.run(MODEL, {
-      task: 'query',
-      image,
-      question: QUESTION,
-      reasoning: false,
-      temperature: 0,
-      max_tokens: 1400
-    });
-  } catch (e) {
-    return json({ error: 'model-failed', detail: String(e && e.message ? e.message : e).slice(0, 200) }, 502);
+  /* The model answered an empty object on the first real picture, so the same question is
+   * asked in more than one shape and the first one that answers is used. Nothing is
+   * invented here: if no shape answers, the page says the picture did not read. */
+  function bytesFromDataUri(uri) {
+    const b64 = uri.slice(uri.indexOf(',') + 1);
+    const bin = atob(b64);
+    const out = new Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
   }
 
-  const answer = out && (typeof out.response === 'string' ? out.response : (typeof out.answer === 'string' ? out.answer : ''));
+  /* The binding can hand back a plain object or a stream. A stream has no readable
+   * properties, which is exactly why an empty object came back for every picture; so the
+   * answer is pulled out of either shape here. */
+  async function textOf(r) {
+    if (!r) return '';
+    if (typeof r === 'string') return r;
+    if (typeof r.response === 'string') return r.response;
+    if (typeof r.answer === 'string') return r.answer;
+    if (typeof r.description === 'string') return r.description;
+    if (typeof r.getReader === 'function') {
+      const reader = r.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        if (step.value) buf += dec.decode(step.value, { stream: true });
+      }
+      buf += dec.decode();
+      let acc = '';
+      for (const line of buf.split('\n')) {
+        const t = line.trim();
+        if (!t.startsWith('data:')) continue;
+        const payload = t.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const j = JSON.parse(payload);
+          if (j && typeof j.response === 'string') acc += j.response;
+          else if (j && typeof j.answer === 'string') acc += j.answer;
+        } catch (e) {}
+      }
+      return acc || buf.slice(0, 4000);
+    }
+    return '';
+  }
+
+  const ASKS = [
+    { shape: 'uri-query', inputs: { task: 'query', image, question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
+    { shape: 'bytes-query', inputs: { task: 'query', image: bytesFromDataUri(image), question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
+    { shape: 'uri-caption', inputs: { task: 'caption', image, caption_length: 'long' } }
+  ];
+
+  let out = null, used = '', answer = '', tries = [];
+  for (const ask of ASKS) {
+    let r = null, err = '', txt = '';
+    try {
+      r = await env.AI.run(MODEL, ask.inputs);
+      txt = await textOf(r);
+    } catch (e) { err = String(e && e.message ? e.message : e).slice(0, 160); }
+    tries.push({ shape: ask.shape, len: String(txt || '').length, err, keys: r && typeof r === 'object' ? Object.keys(r).slice(0, 8) : null, stream: !!(r && typeof r.getReader === 'function') });
+    if (!out) out = r;
+    if (txt && String(txt).trim()) { used = ask.shape; answer = String(txt); break; }
+  }
+
   const names = String(answer || '')
     .split('\n')
     .map(function (line) { return line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/^["'\s]+|["'\s]+$/g, '').trim(); })
@@ -64,9 +114,9 @@ export async function onRequestPost(context) {
   if (!names.length) {
     let dbg = '';
     try { dbg = JSON.stringify(out).slice(0, 500); } catch (e) { dbg = 'unprintable'; }
-    return json({ names, model: MODEL, raw_length: String(answer || '').length, debug: dbg });
+    return json({ names, model: MODEL, raw_length: String(answer || '').length, debug: dbg, tries });
   }
-  return json({ names, model: MODEL, raw_length: String(answer || '').length });
+  return json({ names, model: MODEL, raw_length: String(answer || '').length, shape: used });
 }
 
 /* The page asks this before it shows the photo button, so a visitor never sees a button
