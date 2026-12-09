@@ -65,17 +65,22 @@ export async function onRequestGet() {
     }
   }));
 
+  // Newest first, but no single site takes the whole list: at most PER_SOURCE headlines
+  // each, so the block reads as the news rather than as one site's feed.
+  const PER_SOURCE = 4;
   const seen = new Set();
-  const items = [].concat(...lists)
-    .sort((a, b) => b.at - a.at)
-    .filter((x) => {
-      const k = x.title.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .slice(0, LIMIT)
-    .map((x) => ({ title: x.title, url: x.url, source: x.source, at: x.at ? new Date(x.at).toISOString() : null }));
+  const counts = {};
+  const picked = [];
+  for (const x of [].concat(...lists).sort((a, b) => b.at - a.at)) {
+    const k = x.title.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if ((counts[x.source] || 0) >= PER_SOURCE) continue;
+    counts[x.source] = (counts[x.source] || 0) + 1;
+    picked.push(x);
+    if (picked.length >= LIMIT) break;
+  }
+  const items = picked.map((x) => ({ title: x.title, url: x.url, source: x.source, at: x.at ? new Date(x.at).toISOString() : null }));
 
   return new Response(JSON.stringify({ generated_at: new Date().toISOString(), items }, null, 2), {
     headers: {
