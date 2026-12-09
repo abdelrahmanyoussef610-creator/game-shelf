@@ -70,25 +70,26 @@ export async function onRequestPost(context) {
         if (step.value) buf += dec.decode(step.value, { stream: true });
       }
       buf += dec.decode();
+      /* The stream arrives as JSON objects, not always one per line, so every chunk is
+       * picked out of the whole buffer instead of relying on line breaks. */
       let acc = '';
-      let sawJson = false;
-      for (const line of buf.split('\n')) {
-        let t = line.trim();
-        if (!t) continue;
-        if (t.startsWith('data:')) t = t.slice(5).trim();
-        if (!t || t === '[DONE]') continue;
-        if (t.charAt(0) === '{') {
+      const grab = /"(?:chunk|response|answer|text)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+      let m;
+      while ((m = grab.exec(buf)) !== null) {
+        try { acc += JSON.parse('"' + m[1] + '"'); } catch (e) { acc += m[1]; }
+      }
+      if (!acc) {
+        const plain = buf.replace(/^\s*data:\s*/gm, '').replace(/\}\s*\{/g, '}\n{');
+        for (const line of plain.split('\n')) {
+          const t = line.trim();
+          if (!t || t === '[DONE]' || t.charAt(0) !== '{') continue;
           try {
             const j = JSON.parse(t);
-            sawJson = true;
             if (typeof j === 'string') acc += j;
             else if (j && typeof j.chunk === 'string') acc += j.chunk;
             else if (j && typeof j.response === 'string') acc += j.response;
-            else if (j && typeof j.answer === 'string') acc += j.answer;
-            continue;
-          } catch (e) { sawJson = true; }
+          } catch (e) {}
         }
-        if (!sawJson) acc += t + '\n';
       }
       return acc || buf.slice(0, 4000);
     }
@@ -96,9 +97,9 @@ export async function onRequestPost(context) {
   }
 
   const ASKS = [
-    { shape: 'uri-query', inputs: { task: 'query', image, question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
-    { shape: 'bytes-query', inputs: { task: 'query', image: bytesFromDataUri(image), question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400 } },
-    { shape: 'uri-caption', inputs: { task: 'caption', image, caption_length: 'long' } }
+    { shape: 'uri-query', inputs: { task: 'query', image, question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400, stream: false } },
+    { shape: 'bytes-query', inputs: { task: 'query', image: bytesFromDataUri(image), question: QUESTION, reasoning: false, temperature: 0, max_tokens: 1400, stream: false } },
+    { shape: 'uri-caption', inputs: { task: 'caption', image, caption_length: 'long', stream: false } }
   ];
 
   let out = null, used = '', answer = '', tries = [];
