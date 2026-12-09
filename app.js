@@ -324,9 +324,206 @@
         'data-ph-ar="اسم التروفي…" data-ph-en="Trophy name…" placeholder="' + esc(L({ ar: 'اسم التروفي…', en: 'Trophy name…' })) + '"></div>' +
       '<p class="sh-hint" id="thint"></p>' +
       '<ul class="sh-res-list" id="tres"></ul>' +
+      '<div class="sh-photo" id="photobox" hidden>' +
+        '<button class="sh-photobtn" type="button" id="photobtn">' +
+          bi({ ar: 'صوّر قائمة التروفي', en: 'Photograph a trophy list' }) + '</button>' +
+        '<input class="sh-photofile" id="photofile" type="file" accept="image/*" capture="environment">' +
+        '<p class="sh-hint" id="photostatus"></p>' +
+        '<ul class="sh-res-list" id="photopicks"></ul>' +
+        '<p class="sh-hint" id="photoaddwrap" hidden><button class="sh-linkbtn" type="button" id="photoadd">' +
+          bi({ ar: 'زوّد اللي علمته', en: 'Add what I ticked' }) + '</button></p>' +
+      '</div>' +
       '<p class="sh-hint sh-reset"><button class="sh-linkbtn" type="button" id="resetbtn">' +
         bi({ ar: 'امسح اللي ضفته', en: 'Clear what I added' }) + '</button></p>' +
       '</div></section>';
+  }
+
+
+  /* ---------------- reading a picture of a trophy list ----------------
+     Nothing here files a trophy on its own. A picture comes back as names, each name is
+     matched against the catalogue, and every match is shown with a tick box. The person
+     unticks what is wrong, then presses add. A wrong reading is visible, never silent. */
+  var PHOTO = { ready: false, picks: [], busy: false };
+  var TROPHY_IDX = null;
+
+  function trophyIdx() {
+    if (TROPHY_IDX) return TROPHY_IDX;
+    TROPHY_IDX = [];
+    for (var i = 0; i < CAT.length; i++) {
+      var g = CAT[i];
+      var list = g && g.trophies;
+      if (!list) continue;
+      for (var j = 0; j < list.length; j++) {
+        var t = list[j];
+        if (!t || !t.n) continue;
+        TROPHY_IDX.push({ n: norm(t.n), raw: t.n, t: t.t || 'bronze', cid: g.id, gname: g.name });
+      }
+    }
+    return TROPHY_IDX;
+  }
+
+  function lev(a, b) {
+    if (a === b) return 0;
+    var m = a.length, n = b.length, i, j;
+    if (!m) return n;
+    if (!n) return m;
+    var prev = [], cur = [];
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) {
+        var cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      prev = cur.slice();
+    }
+    return prev[n];
+  }
+
+  /* exact name first, then one name inside the other, then a near miss of a few letters.
+     A near miss is only accepted inside 18% of the name, so a different trophy does not
+     get filed under the wrong name. */
+  function matchName(line) {
+    var q = norm(line);
+    if (!q) return null;
+    var idx = trophyIdx(), i, e, best = null, bestD = 1e9;
+    for (i = 0; i < idx.length; i++) if (idx[i].n === q) return idx[i];
+    for (i = 0; i < idx.length; i++) {
+      e = idx[i];
+      if (e.n.length > 3 && (e.n.indexOf(q) >= 0 || q.indexOf(e.n) >= 0)) {
+        var dl = Math.abs(e.n.length - q.length);
+        if (dl < bestD) { bestD = dl; best = e; }
+      }
+    }
+    if (best) return best;
+    var lim = Math.max(2, Math.floor(Math.max(q.length, 6) * 0.18));
+    best = null; bestD = 1e9;
+    for (i = 0; i < idx.length; i++) {
+      e = idx[i];
+      if (Math.abs(e.n.length - q.length) > lim) continue;
+      var d = lev(q, e.n);
+      if (d <= lim && d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 1400;
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var k = Math.min(1, max / Math.max(w, h));
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(w * k));
+          cv.height = Math.max(1, Math.round(h * k));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(url);
+          resolve(cv.toDataURL('image/jpeg', 0.82));
+        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+
+  function setPhotoStatus(msg) {
+    var el = document.getElementById('photostatus');
+    if (el) el.textContent = msg || '';
+  }
+
+  function renderPicks() {
+    var box = document.getElementById('photopicks');
+    var wrap = document.getElementById('photoaddwrap');
+    if (!box) return;
+    if (!PHOTO.picks.length) { box.innerHTML = ''; if (wrap) wrap.hidden = true; return; }
+    box.innerHTML = PHOTO.picks.map(function (p, i) {
+      if (!p.raw) {
+        return '<li class="sh-res is-miss"><span class="sh-tick-n">' + esc(p.line) + '</span>' +
+          '<span class="sh-tick-g">' + bi({ ar: 'مش في الكتالوج', en: 'not in the catalogue' }) + '</span></li>';
+      }
+      var t = TYPE[p.t] || TYPE.bronze;
+      return '<li class="sh-res"><label class="sh-tick">' +
+        '<input type="checkbox" data-pick="' + i + '" checked>' +
+        '<span class="sh-tick-n">' + esc(p.raw) + '</span>' +
+        '<span class="sh-tick-g">' + esc(p.gname || '') + '</span>' +
+        '<span class="sh-chip sh-chip-' + t.cls + '"><i></i>' + bi({ ar: t.ar, en: t.en }) + '</span>' +
+        '</label></li>';
+    }).join('');
+    if (wrap) wrap.hidden = false;
+  }
+
+  function addPicks() {
+    var box = document.getElementById('photopicks');
+    if (!box) return;
+    var boxes = box.querySelectorAll('input[data-pick]');
+    var n = 0, i;
+    for (i = 0; i < boxes.length; i++) {
+      if (!boxes[i].checked) continue;
+      var p = PHOTO.picks[Number(boxes[i].getAttribute('data-pick'))];
+      if (!p || !p.raw || !p.cid) continue;
+      var dupe = false;
+      for (var k = 0; k < state.adds.length; k++) {
+        if (state.adds[k].cid === p.cid && norm(state.adds[k].n) === norm(p.raw)) { dupe = true; break; }
+      }
+      if (dupe) continue;
+      state.adds.push({ cid: p.cid, n: p.raw, t: p.t || 'bronze', at: Date.now() });
+      n++;
+    }
+    if (n) {
+      save();
+      render();
+      toast(bi({ ar: 'اتضاف ' + n + ' تروفي.', en: 'Added ' + n + ' trophies.' }));
+      PHOTO.picks = [];
+      renderPicks();
+      setPhotoStatus('');
+    } else {
+      toast(bi({ ar: 'مفيش حاجة متعلمة.', en: 'Nothing was ticked.' }));
+    }
+  }
+
+  function readPhoto(file) {
+    if (PHOTO.busy) return;
+    PHOTO.busy = true;
+    PHOTO.picks = [];
+    renderPicks();
+    setPhotoStatus(L({ ar: 'بيقرا الصورة…', en: 'Reading the picture…' }));
+    shrink(file).then(function (image) {
+      return fetch('/api/read-photo', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ image: image })
+      }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      PHOTO.busy = false;
+      if (!j || !Array.isArray(j.names)) {
+        setPhotoStatus(L({ ar: 'الصورة مقروتش. جرّب صورة أوضح.', en: 'That picture did not read. Try a clearer one.' }));
+        return;
+      }
+      var seen = {};
+      PHOTO.picks = j.names.map(function (line) {
+        var m = matchName(line);
+        return m
+          ? { line: line, raw: m.raw, t: m.t, cid: m.cid, gname: m.gname }
+          : { line: line, raw: '', t: '', cid: '', gname: '' };
+      }).filter(function (p) {
+        var key = p.raw ? norm(p.raw) : 'x:' + norm(p.line);
+        if (seen[key]) return false;
+        seen[key] = 1;
+        return true;
+      });
+      var hits = 0, i;
+      for (i = 0; i < PHOTO.picks.length; i++) if (PHOTO.picks[i].raw) hits++;
+      setPhotoStatus(hits
+        ? L({ ar: 'لقيت ' + hits + ' تروفي في الكتالوج. علّم اللي صح وزوّدهم.', en: 'Found ' + hits + ' in the catalogue. Tick the right ones and add them.' })
+        : L({ ar: 'مفيش ولا اسم اتطابق. جرّب صورة أوضح.', en: 'No name matched. Try a clearer picture.' }));
+      renderPicks();
+    }).catch(function () {
+      PHOTO.busy = false;
+      setPhotoStatus(L({ ar: 'حصلت مشكلة في قراية الصورة.', en: 'Something went wrong reading that picture.' }));
+    });
   }
 
   function toast(msg) {
@@ -488,6 +685,12 @@
       });
     }
 
+    var pf = document.getElementById('photofile');
+    if (pf) pf.addEventListener('change', function () {
+      if (pf.files && pf.files[0]) readPhoto(pf.files[0]);
+      pf.value = '';
+    });
+
     document.addEventListener('click', function (ev) {
       var el = ev.target;
       var addBtn = el.closest ? el.closest('[data-add]') : null;
@@ -524,6 +727,12 @@
       }
 
       var id = el.id;
+      if (id === 'photobtn') {
+        var pf0 = document.getElementById('photofile');
+        if (pf0) pf0.click();
+        return;
+      }
+      if (id === 'photoadd') { addPicks(); return; }
       if (id === 'modebtn' || (el.closest && el.closest('#modebtn'))) {
         MODE = MODE === 'mine' ? 'guest' : 'mine';
         state.mode = MODE;
@@ -590,6 +799,21 @@
 
   if (addRoot) addRoot.innerHTML = addBoxHTML();
   if (cmpRoot) cmpRoot.innerHTML = cmpHTML();
+
+  /* The photo button only exists when the reader behind it answers. A visitor never sees
+     a button that does nothing. */
+  if (addRoot) {
+    fetch('/api/read-photo', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ready) {
+          PHOTO.ready = true;
+          var pb = document.getElementById('photobox');
+          if (pb) pb.hidden = false;
+        }
+      })
+      .catch(function () {});
+  }
 
   var lb = document.getElementById('langbtn');
   if (lb) lb.addEventListener('click', function () {
