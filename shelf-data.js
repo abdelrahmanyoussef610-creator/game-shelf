@@ -3,7 +3,7 @@
  * The page reads window.SHELF.blocks and draws them in order. To add something:
  *   - another game: push an item into a "games" block's items array
  *   - another whole block: push an object into blocks
- *     (kinds: "stats", "games", "versus", "trophyTotal", "slot", "note")
+ *     (kinds: "stats", "accountTotal", "games", "versus", "slot", "note", "news")
  * shelf.html, shelf.css and shelf.js do not have to be touched for any of that.
  *
  * Every game carries the same five things:
@@ -190,6 +190,16 @@ window.SHELF = {
       body: {
         ar: "مفيش في الصفحة دي أسعار ولا روابط متجر ولا حاجة للبيع. الرف للّي عندي، وبس.",
         en: "This page has no prices, no store links and nothing for sale. The shelf is what I own, and nothing else."
+      }
+    },
+
+    {
+      kind: "news",
+      id: "news",
+      title: { ar: "آخر أخبار البلايستيشن", en: "Latest PlayStation news" },
+      note: {
+        ar: "من مدونة بلايستيشن، وبوش سكوير، وجيماتسو، ويوروجيمر. بتتحدث لوحدها.",
+        en: "From the PlayStation Blog, Push Square, Gematsu and Eurogamer. It refreshes on its own."
       }
     }
   ]
