@@ -407,6 +407,33 @@
     return best;
   }
 
+  /* A trophy name can exist in more than one game, so a name is also looked for inside the
+     game the rest of the list points at, and that answer wins when it is there. */
+  function matchInGame(line, cid) {
+    var q = norm(line);
+    if (!q || !cid) return null;
+    var idx = trophyIdx(), i, e, best = null, bestD = 1e9;
+    for (i = 0; i < idx.length; i++) {
+      e = idx[i];
+      if (e.cid !== cid) continue;
+      if (e.n === q) return e;
+      if (e.n.length > 3 && (e.n.indexOf(q) >= 0 || q.indexOf(e.n) >= 0)) {
+        var dl = Math.abs(e.n.length - q.length);
+        if (dl < bestD) { bestD = dl; best = e; }
+      }
+    }
+    if (best) return best;
+    var lim = Math.max(2, Math.floor(Math.max(q.length, 6) * 0.18));
+    for (i = 0; i < idx.length; i++) {
+      e = idx[i];
+      if (e.cid !== cid) continue;
+      if (Math.abs(e.n.length - q.length) > lim) continue;
+      var d = lev(q, e.n);
+      if (d <= lim && d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+
   function shrink(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
@@ -503,8 +530,17 @@
         return;
       }
       var seen = {};
+      /* count which game the names mostly belong to */
+      var tally = {}, top = '', topN = 0;
+      j.names.forEach(function (line) {
+        var m0 = matchName(line);
+        if (!m0) return;
+        tally[m0.cid] = (tally[m0.cid] || 0) + 1;
+        if (tally[m0.cid] > topN) { topN = tally[m0.cid]; top = m0.cid; }
+      });
       PHOTO.picks = j.names.map(function (line) {
         var m = matchName(line);
+        if (top && topN > 1) { var alt = matchInGame(line, top); if (alt) m = alt; }
         return m
           ? { line: line, raw: m.raw, t: m.t, cid: m.cid, gname: m.gname }
           : { line: line, raw: '', t: '', cid: '', gname: '' };
