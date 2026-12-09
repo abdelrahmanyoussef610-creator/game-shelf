@@ -1,11 +1,11 @@
-/* The trophy search, the sharing code and the comparison.
+/* The shelf's working parts: the trophy search, the visitor's own shelf, the shelf code
+   and the comparison.
    Content comes from catalog.js (window.CATALOG) and shelf-data.js (window.SHELF).
-   This file draws into #addbox and #comparebox, and asks shelf.js to redraw the cards
-   (window.SHELF_DRAW) after a trophy is filed, so the counts, the total and the
-   comparison all move the moment something is added.
 
-   Nothing here is an account: the name is only asked for when a shelf is shared or
-   compared, and it stays in this browser. */
+   Two shelves live in this one page:
+     guest  - what a visitor lands on. Empty, at zero, and it fills with whatever they add.
+     mine   - Abdelrahman's own shelf, the data in shelf-data.js, one press away.
+   The choice is remembered in this browser. Nothing about either shelf is sent anywhere. */
 (function () {
   'use strict';
 
@@ -44,27 +44,31 @@
   }
 
   /* ---------------- what is remembered ---------------- */
-  var state = { name: '', adds: [], friend: null };
+  var state = { mode: 'guest', name: '', adds: [], games: [], friend: null };
   try {
     var raw = localStorage.getItem(KEY);
     if (raw) {
       var p = JSON.parse(raw);
       if (p && typeof p === 'object') {
+        if (p.mode === 'mine') state.mode = 'mine';
         if (typeof p.name === 'string') state.name = p.name.slice(0, 40);
         if (Array.isArray(p.adds)) state.adds = p.adds.filter(function (a) {
           return a && typeof a.cid === 'string' && typeof a.n === 'string';
         });
+        if (Array.isArray(p.games)) state.games = p.games.filter(function (c) { return typeof c === 'string'; });
         if (p.friend && typeof p.friend === 'object' && p.friend.g) state.friend = p.friend;
       }
     }
   } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
+  var MODE = state.mode;
+
   /* ---------------- the catalogue ---------------- */
   var catById = {}, catByNorm = {};
   CAT.forEach(function (g) { catById[g.id] = g; catByNorm[norm(g.name)] = g; });
 
-  /* the shelf's own names are the user's words; the catalogue knows the same games by
+  /* the shelf's own names are his words; the catalogue knows the same games by
      PlayStation's title. This table is the only place the two meet. */
   var LINK = {
     'spider man remastered': 'marvel s spider man remastered',
@@ -81,8 +85,11 @@
     'astro s playroom': 'astro s playroom'
   };
 
+  /* his shelf, kept untouched so it can be drawn again at any time */
+  var SHIPPED = (SHELF.blocks || []).slice();
+
   var GAMES = [];
-  (SHELF.blocks || []).forEach(function (b) {
+  SHIPPED.forEach(function (b) {
     if (b.kind === 'games' && b.items) GAMES = GAMES.concat(b.items);
   });
 
@@ -117,10 +124,102 @@
       if (typeof e === 'number') g.trophies.earned = e;
     });
   }
-  function redraw() {
-    applyShelf();
+
+  /* ---------------- the visitor's own shelf ---------------- */
+  function guestCids() {
+    var seen = {}, out = [];
+    state.adds.forEach(function (a) { if (!seen[a.cid]) { seen[a.cid] = 1; out.push(a.cid); } });
+    state.games.forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
+    return out;
+  }
+  function guestList() {
+    return guestCids().map(function (cid) {
+      var g = catById[cid];
+      var total = g && g.trophies ? g.trophies.length : null;
+      return { cid: cid, name: g ? g.name : cid, earned: addsFor(cid), total: total };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function guestItems() {
+    return guestList().map(function (r) {
+      return { name: { ar: r.name, en: r.name }, trophies: { total: r.total, earned: r.earned } };
+    });
+  }
+  function guestAccount() {
+    var c = { platinum: 0, gold: 0, silver: 0, bronze: 0 };
+    state.adds.forEach(function (a) { if (c[a.t] != null) c[a.t]++; });
+    return {
+      kind: 'accountTotal',
+      id: 'account',
+      title: { ar: 'إجمالي تروفياتك', en: 'Your trophy total' },
+      label: { ar: 'تروفي ضفتهم بنفسك', en: 'trophies you added' },
+      total: state.adds.length,
+      breakdown: [
+        { ar: 'بلاتينيوم', en: 'Platinum', n: c.platinum },
+        { ar: 'ذهبي', en: 'Gold', n: c.gold },
+        { ar: 'فضي', en: 'Silver', n: c.silver },
+        { ar: 'برونزي', en: 'Bronze', n: c.bronze }
+      ],
+      note: {
+        ar: 'اللي بتضيفه هنا بيتحفظ في المتصفح ده بس. مفيش حساب ومفيش حاجة بتتبعت لأي حد.',
+        en: 'What you add here is kept in this browser only. No account, and nothing is sent anywhere.'
+      }
+    };
+  }
+  function guestGamesBlock() {
+    return {
+      kind: 'games', id: 'mine',
+      title: { ar: 'رفك', en: 'Your shelf' },
+      empty: {
+        ar: 'الرف فاضي. اكتب اسم تروفي فوق، وهو هيظهر هنا مع اللعبة بتاعته.',
+        en: 'The shelf is empty. Type a trophy name above and it appears here with its game.'
+      },
+      items: guestItems()
+    };
+  }
+  function guestNote() {
+    return {
+      kind: 'note',
+      id: 'where',
+      title: { ar: 'من فين الأرقام', en: 'Where the numbers come from' },
+      body: {
+        ar: 'إجمالي كل لعبة هو عدد تروفياتها في كتالوج البلايستيشن اللي في الصفحة دي. النسبة بتتحسب من العدد اللي ضفته انت.',
+        en: 'Each game\'s total is its own trophy list from the PlayStation catalogue on this page. The percentage comes from the number you added.'
+      }
+    };
+  }
+  function newsBlock() {
+    for (var i = 0; i < SHIPPED.length; i++) if (SHIPPED[i].kind === 'news') return SHIPPED[i];
+    return null;
+  }
+
+  function buildBlocks() {
+    if (MODE === 'mine') { applyShelf(); return SHIPPED; }
+    var out = [{ kind: 'stats', id: 'stats' }, guestAccount(), guestGamesBlock(), guestNote()];
+    var n = newsBlock();
+    if (n) out.push(n);
+    return out;
+  }
+
+  /* ---------------- drawing ---------------- */
+  function render() {
+    window.SHELF.blocks = buildBlocks();
     if (typeof window.SHELF_DRAW === 'function') window.SHELF_DRAW();
+    updateModeBtn();
     renderCmpTable();
+  }
+
+  function updateModeBtn() {
+    var b = document.getElementById('modebtn');
+    if (!b) return;
+    b.setAttribute('aria-pressed', MODE === 'mine' ? 'true' : 'false');
+    var ar = b.querySelector('.t-ar'), en = b.querySelector('.t-en');
+    if (MODE === 'mine') {
+      if (ar) ar.textContent = 'ارفك انت';
+      if (en) en.textContent = 'Your own shelf';
+    } else {
+      if (ar) ar.textContent = 'رف عبدالرحمن';
+      if (en) en.textContent = 'Abdelrahman\u2019s shelf';
+    }
   }
 
   /* ---------------- the search ---------------- */
@@ -154,15 +253,16 @@
 
   function rowHTML(e) {
     var g = e.g;
-    var onShelf = !!ON[g.id];
     var already = false;
     for (var i = 0; i < state.adds.length; i++) {
       if (state.adds[i].cid === g.id && norm(state.adds[i].n) === norm(e.raw)) { already = true; break; }
     }
+    /* his shelf is a fixed list; a visitor's shelf takes a trophy from any game */
+    var blocked = MODE === 'mine' && !ON[g.id];
     var right;
     if (already) {
       right = '<span class="sh-added">' + bi({ ar: 'مضاف', en: 'Added' }) + '</span>';
-    } else if (!onShelf) {
+    } else if (blocked) {
       right = '<span class="sh-off">' + bi({ ar: 'اللعبة مش على الرف', en: 'game not on the shelf' }) + '</span>';
     } else {
       right = '<button class="sh-btn" type="button" data-add="' + esc(g.id) + '" data-n="' + esc(e.raw) +
@@ -176,6 +276,20 @@
       '</li>';
   }
 
+  function gameRowHTML(g) {
+    var have = guestCids().indexOf(g.id) >= 0;
+    var right = have
+      ? '<span class="sh-added">' + bi({ ar: 'مضافة', en: 'On your shelf' }) + '</span>'
+      : '<button class="sh-btn ghost" type="button" data-addgame="' + esc(g.id) + '">' +
+          bi({ ar: 'أضف اللعبة', en: 'Add the game' }) + '</button>';
+    return '<li class="sh-res is-game">' +
+      '<span class="sh-chip"><i></i>' + bi({ ar: 'لعبة', en: 'Game' }) + '</span>' +
+      '<span class="sh-res-t">' + esc(g.name) + '</span>' +
+      '<span class="sh-res-g" dir="ltr">' + (g.trophies ? g.trophies.length : 0) + '</span>' +
+      right +
+      '</li>';
+  }
+
   function renderRes() {
     var box = document.getElementById('tres');
     var hint = document.getElementById('thint');
@@ -184,7 +298,10 @@
     var q = norm(input.value);
     if (q.length < 2) { box.innerHTML = ''; if (hint) hint.textContent = ''; return; }
     var hits = search(q);
-    if (!hits.length) {
+    var gs = MODE === 'guest'
+      ? CAT.filter(function (g) { return norm(g.name).indexOf(q) >= 0; }).slice(0, 3)
+      : [];
+    if (!hits.length && !gs.length) {
       box.innerHTML = '';
       if (hint) hint.textContent = L({
         ar: 'مفيش تروفي بالاسم ده في الكتالوج. جرّب جزء من الاسم.',
@@ -193,7 +310,7 @@
       return;
     }
     if (hint) hint.textContent = '';
-    box.innerHTML = hits.map(rowHTML).join('');
+    box.innerHTML = gs.map(gameRowHTML).join('') + hits.map(rowHTML).join('');
   }
 
   function addBoxHTML() {
@@ -207,6 +324,8 @@
         'data-ph-ar="اسم التروفي…" data-ph-en="Trophy name…" placeholder="' + esc(L({ ar: 'اسم التروفي…', en: 'Trophy name…' })) + '"></div>' +
       '<p class="sh-hint" id="thint"></p>' +
       '<ul class="sh-res-list" id="tres"></ul>' +
+      '<p class="sh-hint sh-reset"><button class="sh-linkbtn" type="button" id="resetbtn">' +
+        bi({ ar: 'امسح اللي ضفته', en: 'Clear what I added' }) + '</button></p>' +
       '</div></section>';
   }
 
@@ -235,13 +354,22 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
+  function myList() {
+    if (MODE === 'mine') {
+      var out = [];
+      GAMES.forEach(function (g) {
+        if (!g.__cid) return;
+        out.push({ cid: g.__cid, name: (g.name && (g.name.en || g.name.ar)) || '', earned: earnedFor(g.__cid), total: TOTAL[g.__cid] });
+      });
+      return out;
+    }
+    return guestList();
+  }
+
   function makeCode() {
     var g = {};
-    GAMES.forEach(function (item) {
-      if (!item.__cid) return;
-      var e = earnedFor(item.__cid);
-      var t = item.trophies ? item.trophies.total : null;
-      if (typeof e === 'number' && typeof t === 'number' && t > 0) g[item.__cid] = [e, t];
+    myList().forEach(function (r) {
+      if (typeof r.earned === 'number' && typeof r.total === 'number' && r.total > 0) g[r.cid] = [r.earned, r.total];
     });
     return 'SH1.' + enc({ v: 1, n: state.name || '', g: g });
   }
@@ -262,7 +390,6 @@
   }
 
   function cmpHTML() {
-    var f = state.friend;
     return '<section class="sh-sec"><div class="sh-block">' +
       '<h2>' + bi({ ar: 'قارن مع صاحبك', en: 'Compare with a friend' }) + '</h2>' +
       '<p class="sh-note">' + bi({
@@ -298,20 +425,21 @@
       }) + '</p>';
       return;
     }
-    var seen = {}, rows = [];
-    Object.keys(ON).forEach(function (cid) { seen[cid] = true; });
+    var mine = {};
+    myList().forEach(function (r) { mine[r.cid] = r; });
+    var seen = {};
+    Object.keys(mine).forEach(function (cid) { seen[cid] = true; });
     Object.keys(f.g).forEach(function (cid) { seen[cid] = true; });
+    var rows = [];
     Object.keys(seen).forEach(function (cid) {
       var c = catById[cid];
-      var myTotal = TOTAL[cid];
+      var me = mine[cid] || {};
       var fe = f.g[cid] ? f.g[cid][0] : null;
       var ft = f.g[cid] ? f.g[cid][1] : null;
-      var mine = earnedFor(cid);
-      var mp = pct(mine, myTotal != null ? myTotal : ft);
-      var fp = pct(fe, ft != null ? ft : myTotal);
-      /* a game nobody has a number for is not worth a line */
+      var mp = pct(me.earned, me.total != null ? me.total : ft);
+      var fp = pct(fe, ft != null ? ft : me.total);
       if (mp == null && fp == null) return;
-      rows.push({ name: c ? c.name : cid, mp: mp, fp: fp, mine: mine, mt: myTotal, fe: fe, ft: ft });
+      rows.push({ name: c ? c.name : cid, mp: mp, fp: fp, mine: me.earned, mt: me.total, fe: fe, ft: ft });
     });
     rows.sort(function (a, b) { return a.name.localeCompare(b.name); });
 
@@ -361,17 +489,18 @@
     }
 
     document.addEventListener('click', function (ev) {
-      var btn = ev.target.closest ? ev.target.closest('[data-add]') : null;
-      if (btn) {
-        var cid = btn.getAttribute('data-add');
-        var n = btn.getAttribute('data-n');
-        var ty = btn.getAttribute('data-t');
+      var el = ev.target;
+      var addBtn = el.closest ? el.closest('[data-add]') : null;
+      if (addBtn) {
+        var cid = addBtn.getAttribute('data-add');
+        var n = addBtn.getAttribute('data-n');
+        var ty = addBtn.getAttribute('data-t');
         if (!cid || !n) return;
         var dupe = state.adds.some(function (a) { return a.cid === cid && norm(a.n) === norm(n); });
         if (!dupe) {
           state.adds.push({ cid: cid, n: n, t: ty || 'bronze', at: Date.now() });
           save();
-          redraw();
+          render();
           var g = catById[cid];
           toast('<span class="t-ar">تم: ' + esc(n) + ' على ' + esc(g ? g.name : '') + '</span>' +
                 '<span class="t-en">Added: ' + esc(n) + ' to ' + esc(g ? g.name : '') + '</span>');
@@ -380,26 +509,63 @@
         return;
       }
 
-      var id = ev.target.id;
+      var gameBtn = el.closest ? el.closest('[data-addgame]') : null;
+      if (gameBtn) {
+        var gid = gameBtn.getAttribute('data-addgame');
+        if (gid && state.games.indexOf(gid) < 0 && addsFor(gid) === 0) {
+          state.games.push(gid);
+          save();
+          render();
+          var gg = catById[gid];
+          toast(bi({ ar: 'اللعبة اتضافت: ' + (gg ? gg.name : ''), en: 'Game added: ' + (gg ? gg.name : '') }));
+        }
+        renderRes();
+        return;
+      }
+
+      var id = el.id;
+      if (id === 'modebtn' || (el.closest && el.closest('#modebtn'))) {
+        MODE = MODE === 'mine' ? 'guest' : 'mine';
+        state.mode = MODE;
+        save();
+        render();
+        renderRes();
+        return;
+      }
+      if (id === 'resetbtn') {
+        if (window.confirm(L({ ar: 'امسح كل التروفيات اللي ضفتها؟', en: 'Clear every trophy you added?' }))) {
+          state.adds = [];
+          state.games = [];
+          save();
+          render();
+          renderRes();
+          toast(bi({ ar: 'الرف بقى فاضي.', en: 'The shelf is empty again.' }));
+        }
+        return;
+      }
       if (id === 'sharebtn') {
         var nm = document.getElementById('myname');
         if (nm) { state.name = String(nm.value || '').trim().slice(0, 40); save(); }
         var code = makeCode();
         var out = document.getElementById('shareout');
         var box = document.getElementById('sharecode');
-        if (box) { box.value = location.origin + location.pathname + '?vs=' + code; }
+        if (box) box.value = location.origin + location.pathname + '?vs=' + code;
         if (out) out.hidden = false;
         if (box) { box.focus(); box.select(); }
-      } else if (id === 'copybtn') {
+        return;
+      }
+      if (id === 'copybtn') {
         var box2 = document.getElementById('sharecode');
         if (box2) {
           box2.select();
           var ok = false;
           try { ok = document.execCommand('copy'); } catch (e) {}
-          if (!ok && navigator.clipboard) { navigator.clipboard.writeText(box2.value); }
+          if (!ok && navigator.clipboard) navigator.clipboard.writeText(box2.value);
           toast(bi({ ar: 'اتنسخ. ابعته لصاحبك.', en: 'Copied. Send it to your friend.' }));
         }
-      } else if (id === 'cmpbtn') {
+        return;
+      }
+      if (id === 'cmpbtn') {
         var fc = document.getElementById('friendcode');
         var raw = fc ? fc.value : '';
         if (!String(raw).trim()) return;
@@ -426,16 +592,17 @@
   if (cmpRoot) cmpRoot.innerHTML = cmpHTML();
 
   var lb = document.getElementById('langbtn');
-  if (lb) lb.addEventListener('click', function () { setTimeout(function () { syncLang(); renderRes(); }, 0); });
+  if (lb) lb.addEventListener('click', function () {
+    setTimeout(function () { syncLang(); render(); renderRes(); }, 0);
+  });
 
   wire();
   syncLang();
-  redraw();
 
   var vs = null;
   try { vs = new URLSearchParams(location.search).get('vs'); } catch (e) {}
   if (vs) {
     try { state.friend = readCode(vs); save(); } catch (e) {}
   }
-  renderCmpTable();
+  render();
 })();
