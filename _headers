@@ -1,0 +1,5 @@
+# The shelf is four small files. Every one of them revalidates on each load, so a visitor
+# never ends up with a cached index.html next to a stale shelf.js: that mismatch is what
+# showed the new per-game counts with no account total above them.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
