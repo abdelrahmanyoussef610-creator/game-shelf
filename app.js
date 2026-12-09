@@ -328,6 +328,10 @@
         '<button class="sh-photobtn" type="button" id="photobtn">' +
           bi({ ar: 'صوّر قائمة التروفي', en: 'Photograph a trophy list' }) + '</button>' +
         '<input class="sh-photofile" id="photofile" type="file" accept="image/*" capture="environment">' +
+        '<p class="sh-hint sh-priv">' + bi({
+          ar: 'الصورة بتتبعت لذكاء Cloudflare الصناعي عشان تتقرا. مش بتتخزن، ومش بتستخدم في تدريب موديلات.',
+          en: 'The picture is sent to Cloudflare\u2019s AI to be read. It is not stored and it is not used to train models.'
+        }) + '</p>' +
         '<p class="sh-hint" id="photostatus"></p>' +
         '<ul class="sh-res-list" id="photopicks"></ul>' +
         '<p class="sh-hint" id="photoaddwrap" hidden><button class="sh-linkbtn" type="button" id="photoadd">' +
