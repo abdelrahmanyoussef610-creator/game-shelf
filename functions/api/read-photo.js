@@ -70,25 +70,29 @@ export async function onRequestPost(context) {
         if (step.value) buf += dec.decode(step.value, { stream: true });
       }
       buf += dec.decode();
-      /* The stream arrives as JSON objects, not always one per line, so every chunk is
-       * picked out of the whole buffer instead of relying on line breaks. */
-      let acc = '';
+      /* The stream arrives as JSON objects, not always one per line, and each object can
+       * repeat the whole answer so far rather than adding to it. So every chunk is collected
+       * and the longest one is the answer; if the chunks turn out to be pieces, they are
+       * joined instead. */
+      const vals = [];
       const grab = /"(?:chunk|response|answer|text)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
       let m;
       while ((m = grab.exec(buf)) !== null) {
-        try { acc += JSON.parse('"' + m[1] + '"'); } catch (e) { acc += m[1]; }
+        try { vals.push(JSON.parse('"' + m[1] + '"')); } catch (e) { vals.push(m[1]); }
       }
-      if (!acc) {
-        const plain = buf.replace(/^\s*data:\s*/gm, '').replace(/\}\s*\{/g, '}\n{');
-        for (const line of plain.split('\n')) {
-          const t = line.trim();
-          if (!t || t === '[DONE]' || t.charAt(0) !== '{') continue;
-          try {
-            const j = JSON.parse(t);
-            if (typeof j === 'string') acc += j;
-            else if (j && typeof j.chunk === 'string') acc += j.chunk;
-            else if (j && typeof j.response === 'string') acc += j.response;
-          } catch (e) {}
+      let acc = '';
+      if (vals.length) {
+        let longest = vals[0];
+        for (const v of vals) if (v.length > longest.length) longest = v;
+        const second = vals.length > 1 ? vals[1] : '';
+        if (second && longest.indexOf(second) === 0) acc = longest;
+        else {
+          let grown = vals[0];
+          for (let i = 1; i < vals.length; i++) {
+            if (vals[i].length > grown.length && vals[i].indexOf(grown) === 0) grown = vals[i];
+            else grown += vals[i];
+          }
+          acc = grown;
         }
       }
       return acc || buf.slice(0, 4000);
