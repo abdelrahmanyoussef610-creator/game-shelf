@@ -329,31 +329,38 @@
     return days === 1 ? { ar: 'امبارح', en: 'yesterday' } : { ar: 'قبل ' + days + ' يوم', en: days + 'd ago' };
   }
 
-  function loadNews(sec) {
+  var newsItems = null;
+
+  /* The list is painted into whatever section is on the page right now: the page is redrawn
+     whenever a trophy is added, and a list that arrived for the old section would be lost. */
+  function paintNews() {
+    var sec = root.querySelector('[data-news-sec]');
+    if (!sec || !newsItems || !newsItems.length) return;
     var box = sec.querySelector('.sh-news');
+    if (!box) return;
+    box.innerHTML = newsItems.map(function (it) {
+      var when = it.at ? ago(Date.parse(it.at)) : null;
+      return '<li><a href="' + esc(it.url) + '" rel="noopener noreferrer">' + esc(it.title) + '</a>' +
+        '<span class="sh-news-meta">' + esc(it.source) + (when ? ' · ' + bi(when) : '') + '</span></li>';
+    }).join('');
+    sec.hidden = false;
+  }
+
+  function loadNews() {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 9000);
     fetch('/api/news', ctl ? { signal: ctl.signal, cache: 'no-store' } : {})
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         clearTimeout(timer);
-        var items = (d && d.items) || [];
-        if (!box || !items.length) return;
-        box.innerHTML = items.map(function (it) {
-          var when = it.at ? ago(Date.parse(it.at)) : null;
-          return '<li><a href="' + esc(it.url) + '" rel="noopener noreferrer">' + esc(it.title) + '</a>' +
-            '<span class="sh-news-meta">' + esc(it.source) + (when ? ' · ' + bi(when) : '') + '</span></li>';
-        }).join('');
-        newsHTML = box.innerHTML;
-        sec.hidden = false;
+        newsItems = (d && d.items) || [];
+        paintNews();
       })
       .catch(function () { clearTimeout(timer); });
   }
 
   /* The page is drawn from the data every time something changes, so a trophy added in
-     app.js shows up on the card without a reload. The headline list is fetched once and
-     kept: a redraw puts the same list back instead of asking the feeds again. */
-  var newsHTML = '';
+     app.js shows up on the card without a reload. The headline list is fetched once. */
   var newsAsked = false;
 
   function draw() {
@@ -363,11 +370,9 @@
       try { return fn(b); } catch (e) { return ''; }
     }).join('');
     root.innerHTML = html || '<p class="sh-slot-empty">—</p>';
-    var sec = root.querySelector('[data-news-sec]');
-    if (!sec) return;
-    var box = sec.querySelector('.sh-news');
-    if (newsHTML && box) { box.innerHTML = newsHTML; sec.hidden = false; }
-    else if (!newsAsked) { newsAsked = true; loadNews(sec); }
+    if (!root.querySelector('[data-news-sec]')) return;
+    if (newsItems) paintNews();
+    else if (!newsAsked) { newsAsked = true; loadNews(); }
   }
 
   window.SHELF_DRAW = draw;
