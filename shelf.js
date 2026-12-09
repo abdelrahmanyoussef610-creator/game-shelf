@@ -294,7 +294,7 @@
     /* the latest headlines: the section stays hidden until the fetch returns, so a
        dead feed leaves no empty box behind */
     news: function (b) {
-      return '<section class="sh-sec" data-news-sec hidden><div class="sh-block">' +
+      return '<section class="sh-sec" id="news" data-news-sec hidden><div class="sh-block">' +
         (b.title ? '<h2>' + bi(b.title) + '</h2>' : '') +
         (b.note ? '<p class="sh-note">' + bi(b.note) + '</p>' : '') +
         '<ul class="sh-news"></ul>' +
@@ -344,19 +344,32 @@
           return '<li><a href="' + esc(it.url) + '" rel="noopener noreferrer">' + esc(it.title) + '</a>' +
             '<span class="sh-news-meta">' + esc(it.source) + (when ? ' · ' + bi(when) : '') + '</span></li>';
         }).join('');
+        newsHTML = box.innerHTML;
         sec.hidden = false;
       })
       .catch(function () { clearTimeout(timer); });
   }
 
-  var html = BLOCKS.map(function (b) {
-    var fn = RENDER[b.kind];
-    if (!fn) return '';
-    try { return fn(b); } catch (e) { return ''; }
-  }).join('');
+  /* The page is drawn from the data every time something changes, so a trophy added in
+     app.js shows up on the card without a reload. The headline list is fetched once and
+     kept: a redraw puts the same list back instead of asking the feeds again. */
+  var newsHTML = '';
+  var newsAsked = false;
 
-  root.innerHTML = html || '<p class="sh-slot-empty">—</p>';
+  function draw() {
+    var html = BLOCKS.map(function (b) {
+      var fn = RENDER[b.kind];
+      if (!fn) return '';
+      try { return fn(b); } catch (e) { return ''; }
+    }).join('');
+    root.innerHTML = html || '<p class="sh-slot-empty">—</p>';
+    var sec = root.querySelector('[data-news-sec]');
+    if (!sec) return;
+    var box = sec.querySelector('.sh-news');
+    if (newsHTML && box) { box.innerHTML = newsHTML; sec.hidden = false; }
+    else if (!newsAsked) { newsAsked = true; loadNews(sec); }
+  }
 
-  var newsSec = root.querySelector('[data-news-sec]');
-  if (newsSec) loadNews(newsSec);
+  window.SHELF_DRAW = draw;
+  draw();
 })();
