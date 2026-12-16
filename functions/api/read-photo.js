@@ -23,7 +23,7 @@
  * If a binding or a model is not there, it says so instead of failing quietly. */
 
 const MODEL = '@cf/moondream/moondream3.1-9B-A2B';
-const VISION_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 const MAX_IMAGE_CHARS = 4 * 1024 * 1024;
 const MAX_UNKNOWN = 16;
 
@@ -160,15 +160,19 @@ async function readUnknown(env, image, lines) {
   /* The lines are numbered and the answer is keyed by those numbers: asking the model to
      copy a name back is what lost half the list, while a number it can always give. One
      row is asked for per line, so a line it cannot read comes back marked, not missing. */
-  const numbered = lines.map(function (l, i) { return (i + 1) + '. ' + String(l).replace(/\s+/g, ' ').slice(0, 90); }).join('\n');
+  const asked = lines.map(function (l) { return '"' + String(l).replace(/"/g, '').slice(0, 80) + '"'; }).join(', ');
+  /* The model is asked for the colour it sees, not for a grade: the grade is worked out
+     from that colour here, so the answer is a reading rather than the model's opinion. It
+     is also asked which rows are trophies, because the first pass cannot tell a trophy
+     name from the grey description line under it. */
   const prompt =
     'This picture is a PlayStation trophy list. Answer with JSON only, no other words, in exactly this shape: ' +
-    '{"game":"<the game this trophy list belongs to>","rows":[{"i":<the number below>,"kind":"<trophy|description>","colour":"<the colour of that row\'s trophy icon>"}]}. ' +
-    'Give one row for every numbered line below, using its number. ' +
-    'Say "trophy" when the line is a trophy name, and "description" when it is a grey line under a trophy. ' +
-    'For a trophy, say the colour you actually see on its small trophy icon: platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
+    '{"game":"<the game this trophy list belongs to>","rows":[{"line":"<the trophy name, copied exactly from the list below>","kind":"<trophy|description>","colour":"<the colour of that row\'s trophy icon>"}]}. ' +
+    'Say "trophy" for a line that is a trophy name and "description" for a grey line under a trophy. ' +
+    'For a trophy, look at the small trophy icon at the start of its row and say the colour you actually see: ' +
+    'platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
     'If you cannot see the icon colour clearly, give an empty "colour" instead of a guess. ' +
-    'The lines:\n' + numbered;
+    'Include only lines from this list, copied exactly: ' + asked + '.';
 
   const shapes = [
     { shape: 'uri', inputs: { prompt, image: image, max_tokens: 900, temperature: 0 } },
@@ -224,14 +228,14 @@ async function readUnknown(env, image, lines) {
       if (!t) continue;
       /* the number is the line; the name comes from the page's own list, so a row can
          never be filed under a name the model made up */
-      const idx = Number(t.i) - 1;
-      if (!(idx >= 0 && idx < lines.length)) continue;
-      if (seen[idx]) continue;
-      seen[idx] = 1;
+      const line = String(t.line || t.name || '').trim().slice(0, 120);
+      if (!line) continue;
+      if (seen[line.toLowerCase()]) continue;
+      seen[line.toLowerCase()] = 1;
       const kind = String(t.kind || '').toLowerCase().indexOf('desc') === 0 ? 'description' : 'trophy';
       const grade = gradeOf(t.colour);
       guesses.push({
-        line: lines[idx],
+        line: line,
         game: game,
         kind: kind,
         colour: String(t.colour || '').slice(0, 40),
