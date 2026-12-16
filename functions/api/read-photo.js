@@ -23,7 +23,7 @@
  * If a binding or a model is not there, it says so instead of failing quietly. */
 
 const MODEL = '@cf/moondream/moondream3.1-9B-A2B';
-const VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
+const VISION_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const MAX_IMAGE_CHARS = 4 * 1024 * 1024;
 const MAX_UNKNOWN = 16;
 
