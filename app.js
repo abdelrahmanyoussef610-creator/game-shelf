@@ -462,9 +462,11 @@
       g = CAT[i];
       n = norm(g.name);
       if (!n) continue;
+      /* one name inside the other only counts when almost nothing is added: "God of War
+         Ragnarok" is a different game from "God of War", not a spelling of it */
       if (n.indexOf(q) >= 0 || q.indexOf(n) >= 0) {
         var dl = Math.abs(n.length - q.length);
-        if (dl < bestD) { bestD = dl; best = g; }
+        if (dl <= Math.max(3, Math.floor(Math.max(n.length, q.length) * 0.2)) && dl < bestD) { bestD = dl; best = g; }
       }
     }
     if (best) return best;
