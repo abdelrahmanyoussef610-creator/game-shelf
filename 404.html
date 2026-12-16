@@ -12,12 +12,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shelf.css">
 <style>
-  .nf-main{display:flex;align-items:center;min-height:calc(100vh - 200px)}
-  .nf{padding-block:56px}
-  .nf-code{margin:0;font:800 64px/1 var(--font);letter-spacing:-.03em;color:var(--gold);opacity:.9}
-  html[lang="ar"] .nf-code{font-family:var(--ar);letter-spacing:0}
-  .nf h1{margin:18px 0 0;font-size:clamp(22px,4vw,30px);line-height:1.25;letter-spacing:-.01em}
-  .nf p{margin:10px 0 0;color:var(--body);max-width:46ch}
+  .nf-main{padding-block:64px}
+  .nf p.nf-code{margin:0;font:800 64px/1 var(--font);letter-spacing:-.03em;color:var(--gold)}
+  html[lang="ar"] .nf p.nf-code{font-family:var(--ar);letter-spacing:0}
+  .nf h1{margin:14px 0 0;font-size:clamp(22px,4vw,30px);line-height:1.25;letter-spacing:-.01em}
+  .nf p.nf-lead{margin:10px 0 0;color:var(--body);max-width:46ch}
   .nf a.back{
     display:inline-flex;align-items:center;gap:9px;margin-top:24px;min-height:46px;padding:0 20px;
     border-radius:10px;background:var(--gold);color:#12151C;font-weight:700;font-size:13.5px;
@@ -38,7 +37,7 @@
   <section class="nf wrap">
     <p class="nf-code">404</p>
     <h1><span class="t-ar">الصفحة دي مش على الرف.</span><span class="t-en">That page is not on the shelf.</span></h1>
-    <p><span class="t-ar">الرابط اللي فتحته مش بيوصل لحاجة هنا. يمكن اتكتب غلط، أو الصفحة اتشالت. رف الألعاب نفسه شغال.</span><span class="t-en">The link you followed does not lead anywhere here. It may be mistyped, or the page may be gone. The shelf itself is fine.</span></p>
+    <p class="nf-lead"><span class="t-ar">الرابط اللي فتحته مش بيوصل لحاجة هنا. يمكن اتكتب غلط، أو الصفحة اتشالت. رف الألعاب نفسه شغال.</span><span class="t-en">The link you followed does not lead anywhere here. It may be mistyped, or the page may be gone. The shelf itself is fine.</span></p>
     <a class="back" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg><span class="t-ar">رجّعني للرف</span><span class="t-en">Back to the shelf</span></a>
   </section>
 </main>
