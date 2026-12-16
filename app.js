@@ -343,8 +343,8 @@
         }) + '</p>' +
         '<p class="sh-hint" id="photostatus"></p>' +
         '<ul class="sh-res-list" id="photopicks"></ul>' +
-        '<p class="sh-hint" id="photoaddwrap" hidden><button class="sh-linkbtn" type="button" id="photoadd">' +
-          bi({ ar: 'زوّد اللي علمته', en: 'Add what I ticked' }) + '</button></p>' +
+        '<div class="sh-photo-addwrap" id="photoaddwrap" hidden><button class="sh-btn sh-photo-add" type="button" id="photoadd">' +
+          bi({ ar: 'زوّد اللي علمته', en: 'Add what I ticked' }) + '</button></div>' +
       '</div>' +
       '<p class="sh-hint sh-reset"><button class="sh-linkbtn" type="button" id="resetbtn">' +
         bi({ ar: 'امسح اللي ضفته', en: 'Clear what I added' }) + '</button></p>' +
@@ -900,6 +900,13 @@
 
     document.addEventListener('click', function (ev) {
       var el = ev.target;
+      /* The words inside a button are two spans, one per language, so a real tap or
+         click lands on the span rather than on the button. Walk up to the control the
+         person actually pressed before matching it by id; a script .click() hid this,
+         a finger never would. */
+      if (el && el.nodeType === 3) el = el.parentNode;
+      var ctl = el && el.closest ? el.closest('button, a[href]') : null;
+      var ctlId = (ctl && ctl.id) || (el && el.id) || '';
       var addBtn = el.closest ? el.closest('[data-add]') : null;
       if (addBtn) {
         var cid = addBtn.getAttribute('data-add');
@@ -933,7 +940,7 @@
         return;
       }
 
-      var id = el.id;
+      var id = ctlId;
       if (id === 'photobtn') {
         var pf0 = document.getElementById('photofile');
         if (pf0) pf0.click();

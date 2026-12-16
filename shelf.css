@@ -249,6 +249,8 @@ html[lang="ar"] .sh-mode{font-family:var(--ar);font-size:12.5px}
 }
 html[lang="ar"] .sh-linkbtn{font-family:var(--ar);font-size:12.5px}
 .sh-linkbtn:hover{color:var(--body)}
+/* a link-shaped control still needs a thumb-sized target */
+.sh-linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 2px}
 .sh-reset{margin-top:14px}
 .sh-empty{border-style:dashed}
 .sh-empty p{color:var(--dim)}
@@ -268,6 +270,15 @@ html[lang="ar"] .sh-photobtn{font-family:var(--ar);font-size:13px}
 .sh-photobtn:hover{background:rgba(255,213,74,.14);border-color:rgba(255,213,74,.6)}
 .sh-photobtn:active{transform:scale(.98)}
 .sh-photofile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* the step that files the ticked trophies is the main action here, so it looks and
+   measures like a real button instead of a 12px text link */
+.sh-photo-addwrap{display:flex;margin:16px 0 0}
+.sh-photo-add{min-height:46px;padding:0 20px;border-radius:10px;font-size:13px}
+html[lang="ar"] .sh-photo-add{font-family:var(--ar);font-size:13.5px}
+@media(max-width:430px){
+  .sh-photo-addwrap{display:block}
+  .sh-photo-add{width:100%;min-height:48px}
+}
 .sh-tick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
 .sh-tick input{width:18px;height:18px;accent-color:#FFD54A;flex:0 0 auto}
 .sh-tick-n{font-weight:600}
