@@ -650,10 +650,10 @@
       if (c) {
         var inGame = matchInGame(name, c.id);
         if (inGame) { p.raw = inGame.raw; p.t = inGame.t; p.cid = inGame.cid; p.gname = inGame.gname; p.sure = 1; }
-        else { p.raw = name; p.t = grade; p.cid = c.id; p.gname = c.name; p.sure = g.sure ? 1 : 0; }
+        else { p.raw = name; p.t = grade; p.cid = c.id; p.gname = c.name; p.sure = 0; }
       } else {
         /* a game the catalogue does not have gets its own card when the trophy is added */
-        p.raw = name; p.t = grade; p.cid = 'g:' + norm(game).replace(/ /g, '-'); p.gname = game; p.newgame = game; p.sure = g.sure ? 1 : 0;
+        p.raw = name; p.t = grade; p.cid = 'g:' + norm(game).replace(/ /g, '-'); p.gname = game; p.newgame = game; p.sure = 0;
       }
       p.ai = 1;
       n++;
@@ -665,9 +665,9 @@
     if (!hits) return L({ ar: 'مفيش ولا اسم اتطابق. جرّب صورة أوضح.', en: 'No name matched. Try a clearer picture.' });
     if (ai) return L({
       ar: 'لقيت ' + hits + ' تروفي، منهم ' + ai + ' اتقروا من الصورة' +
-        (unsure ? ' و' + unsure + ' مش متأكدين من نوعهم' : '') + '. علّم اللي صح وزوّدهم.',
+        (unsure ? ' و' + unsure + ' محتاجين تتأكد من نوعهم' : '') + '. علّم اللي صح وزوّدهم.',
       en: 'Found ' + hits + ', ' + ai + ' of them read from the picture' +
-        (unsure ? ', ' + unsure + ' unsure of its type' : '') + '. Tick the right ones and add them.'
+        (unsure ? ', ' + unsure + ' with a type to confirm' : '') + '. Tick the right ones and add them.'
     });
     return L({ ar: 'لقيت ' + hits + ' تروفي في الكتالوج. علّم اللي صح وزوّدهم.', en: 'Found ' + hits + ' in the catalogue. Tick the right ones and add them.' });
   }
