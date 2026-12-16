@@ -503,6 +503,13 @@
     });
   }
 
+  function gradeOptions(current) {
+    return ['platinum', 'gold', 'silver', 'bronze'].map(function (k) {
+      var t = TYPE[k];
+      return '<option value="' + k + '"' + (k === current ? ' selected' : '') + '>' + esc(L({ ar: t.ar, en: t.en })) + '</option>';
+    }).join('');
+  }
+
   function setPhotoStatus(msg) {
     var el = document.getElementById('photostatus');
     if (el) el.textContent = msg || '';
@@ -527,6 +534,19 @@
           '<span class="sh-tick-g">' + esc(p.gname || '') + '</span>' +
           '<span class="sh-chip sh-chip-' + t.cls + '"><i></i>' + bi({ ar: t.ar, en: t.en }) + '</span>' +
           '<span class="sh-off">' + bi({ ar: 'اللعبة مش على الرف', en: 'game not on the shelf' }) + '</span></li>';
+      }
+      /* the colour was not readable: the row says so and the grade becomes a pick,
+         so nothing is filed under a grade nobody read */
+      if (p.ai && !p.sure) {
+        return '<li class="sh-res"><label class="sh-tick">' +
+          '<input type="checkbox" data-pick="' + i + '" checked>' +
+          '<span class="sh-tick-n">' + esc(p.raw) + '</span>' +
+          '<span class="sh-tick-g">' + esc(p.gname || '') + '</span>' +
+          '<select class="sh-gpick" data-gpick="' + i + '" aria-label="' + esc(L({ ar: 'نوع التروفي', en: 'Trophy type' })) + '">' +
+            gradeOptions(p.t) +
+          '</select>' +
+          '<span class="sh-chip sh-chip-u"><i></i>' + bi({ ar: 'مش متأكد', en: 'unsure' }) + '</span>' +
+          '</label></li>';
       }
       return '<li class="sh-res"><label class="sh-tick">' +
         '<input type="checkbox" data-pick="' + i + '" checked>' +
@@ -553,7 +573,8 @@
         if (state.adds[k].cid === p.cid && norm(state.adds[k].n) === norm(p.raw)) { dupe = true; break; }
       }
       if (dupe) continue;
-      var rec = { cid: p.cid, n: p.raw, t: p.t || 'bronze', at: Date.now() };
+      var pick = boxes[i].parentNode ? boxes[i].parentNode.querySelector('[data-gpick]') : null;
+      var rec = { cid: p.cid, n: p.raw, t: (pick && pick.value) || p.t || 'bronze', at: Date.now() };
       /* a game the catalogue does not have carries its own name, so its card can be drawn */
       if (!catById[p.cid] && p.gname) rec.gname = p.gname;
       state.adds.push(rec);
@@ -618,13 +639,15 @@
       taken.push(best);
       var p = left[best];
       var c = catForName(game);
+      /* a trophy the catalogue does know keeps the catalogue's own grade */
+      var grade = g.grade || 'bronze';
       if (c) {
         var inGame = matchInGame(name, c.id);
-        if (inGame) { p.raw = inGame.raw; p.t = inGame.t; p.cid = inGame.cid; p.gname = inGame.gname; }
-        else { p.raw = name; p.t = g.grade || 'bronze'; p.cid = c.id; p.gname = c.name; }
+        if (inGame) { p.raw = inGame.raw; p.t = inGame.t; p.cid = inGame.cid; p.gname = inGame.gname; p.sure = 1; }
+        else { p.raw = name; p.t = grade; p.cid = c.id; p.gname = c.name; p.sure = g.sure ? 1 : 0; }
       } else {
         /* a game the catalogue does not have gets its own card when the trophy is added */
-        p.raw = name; p.t = g.grade || 'bronze'; p.cid = 'g:' + norm(game).replace(/ /g, '-'); p.gname = game; p.newgame = game;
+        p.raw = name; p.t = grade; p.cid = 'g:' + norm(game).replace(/ /g, '-'); p.gname = game; p.newgame = game; p.sure = g.sure ? 1 : 0;
       }
       p.ai = 1;
       n++;
@@ -632,11 +655,13 @@
     return n;
   }
 
-  function statusLine(hits, ai) {
+  function statusLine(hits, ai, unsure) {
     if (!hits) return L({ ar: 'مفيش ولا اسم اتطابق. جرّب صورة أوضح.', en: 'No name matched. Try a clearer picture.' });
     if (ai) return L({
-      ar: 'لقيت ' + hits + ' تروفي، منهم ' + ai + ' اتقروا من الصورة. علّم اللي صح وزوّدهم.',
-      en: 'Found ' + hits + ', ' + ai + ' of them read from the picture. Tick the right ones and add them.'
+      ar: 'لقيت ' + hits + ' تروفي، منهم ' + ai + ' اتقروا من الصورة' +
+        (unsure ? ' و' + unsure + ' مش متأكدين من نوعهم' : '') + '. علّم اللي صح وزوّدهم.',
+      en: 'Found ' + hits + ', ' + ai + ' of them read from the picture' +
+        (unsure ? ', ' + unsure + ' unsure of its type' : '') + '. Tick the right ones and add them.'
     });
     return L({ ar: 'لقيت ' + hits + ' تروفي في الكتالوج. علّم اللي صح وزوّدهم.', en: 'Found ' + hits + ' in the catalogue. Tick the right ones and add them.' });
   }
@@ -687,9 +712,13 @@
         seen[key] = 1;
         return true;
       });
-      var hits = 0, i;
-      for (i = 0; i < PHOTO.picks.length; i++) if (PHOTO.picks[i].raw) hits++;
-      setPhotoStatus(statusLine(hits, out.ai));
+      var hits = 0, unsure = 0, i;
+      for (i = 0; i < PHOTO.picks.length; i++) {
+        if (!PHOTO.picks[i].raw) continue;
+        hits++;
+        if (PHOTO.picks[i].ai && !PHOTO.picks[i].sure) unsure++;
+      }
+      setPhotoStatus(statusLine(hits, out.ai, unsure));
       renderPicks();
     }).catch(function () {
       PHOTO.busy = false;

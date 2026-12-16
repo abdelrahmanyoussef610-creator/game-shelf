@@ -275,3 +275,17 @@ html[lang="ar"] .sh-photobtn{font-family:var(--ar);font-size:13px}
 .sh-res > .sh-tick{grid-column:1/-1}
 .sh-res.is-miss{opacity:.62}
 .sh-res.is-miss .sh-tick-g{font-style:italic}
+
+/* a grade nobody read is picked, not guessed */
+.sh-gpick{
+  appearance:none;-webkit-appearance:none;background:var(--panel2);color:var(--body);
+  border:1px solid var(--line2);border-radius:7px;font:600 11.5px/1 var(--font);
+  padding:7px 22px 7px 9px;min-height:30px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - 12px) 13px,calc(100% - 8px) 13px;background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+}
+html[lang="ar"] .sh-gpick{font-family:var(--ar);font-size:12px;padding:7px 9px 7px 22px;
+  background-position:12px 13px,16px 13px}
+.sh-gpick:focus{outline:none;border-color:rgba(255,213,74,.55)}
+.sh-chip-u{color:var(--dim)}
+.sh-chip-u i{background:#8A93A6}
