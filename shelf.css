@@ -17,7 +17,7 @@
   --ok:#5FCF8B;
   --font:"Plus Jakarta Sans","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ar:"Cairo","Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --max:1000px;
+  --max:1100px;
 }
 
 html{-webkit-text-size-adjust:100%}
@@ -81,7 +81,7 @@ html[lang="ar"] .sh-label{letter-spacing:0;text-transform:none;font-size:12.5px}
 .sh-label span{color:var(--faint);font-weight:600;letter-spacing:0;text-transform:none}
 
 /* the games */
-.sh-grid{display:grid;gap:10px;grid-template-columns:1fr}
+.sh-grid{display:grid;gap:12px;grid-template-columns:1fr}
 @media(min-width:520px){.sh-grid{grid-template-columns:1fr 1fr}}
 @media(min-width:820px){.sh-grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.sh-grid{grid-template-columns:repeat(4,1fr)}}
@@ -132,7 +132,7 @@ html[lang="ar"] .sh-vs-head{letter-spacing:0;text-transform:none;font-size:11px}
 .sh-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
 .sh-total-n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
 .sh-total-p{font-size:15px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
-.sh-total-sub{margin:0;color:var(--dim);font-size:12.5px}
+.sh-total-sub{margin:0;color:var(--dim);font-size:12.5px;max-width:62ch}
 .sh-total-empty{margin:0;color:var(--dim);font-size:12.5px}
 .sh-note{color:var(--dim);font-size:12.5px;margin:10px 0 0;max-width:62ch}
 
@@ -256,6 +256,11 @@ html[lang="ar"] .sh-linkbtn{font-family:var(--ar);font-size:12.5px}
 
 /* ---- reading a picture of a trophy list ---- */
 .sh-photo{margin-top:18px;padding-top:16px;border-top:1px dashed rgba(255,255,255,.14)}
+@media(min-width:640px){
+  .sh-photo{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:center}
+  .sh-photo .sh-priv{grid-column:2;margin:0;align-self:center}
+  .sh-photo .sh-hint,.sh-photo .sh-res-list,.sh-photo #photoaddwrap{grid-column:1/-1}
+}
 .sh-photobtn{display:inline-flex;align-items:center;gap:9px;padding:0 15px;height:40px;border-radius:9px;
   border:1px solid rgba(255,213,74,.4);background:rgba(255,213,74,.07);color:var(--txt);
   font:700 12.5px/1 var(--font);cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
