@@ -223,7 +223,7 @@
     b.setAttribute('aria-pressed', MODE === 'mine' ? 'true' : 'false');
     var ar = b.querySelector('.t-ar'), en = b.querySelector('.t-en');
     if (MODE === 'mine') {
-      if (ar) ar.textContent = 'ارفك انت';
+      if (ar) ar.textContent = 'رفّك انت';
       if (en) en.textContent = 'Your own shelf';
     } else {
       if (ar) ar.textContent = 'رف عبدالرحمن';
