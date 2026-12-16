@@ -178,7 +178,10 @@ html[lang="ar"] .sh-vs-head{letter-spacing:0;text-transform:none;font-size:11px}
 }
 html[lang="ar"] .sh-input{font-family:var(--ar)}
 .sh-input::placeholder{color:var(--faint)}
-.sh-input:focus{outline:none;border-color:rgba(255,213,74,.55);box-shadow:0 0 0 3px rgba(255,213,74,.12)}
+.sh-input:focus{border-color:rgba(255,213,74,.55);box-shadow:0 0 0 3px rgba(255,213,74,.12)}
+/* the ring every other control gets. Without this the input and the grade picker were the
+   only two things on the page a keyboard could land on without seeing where it was. */
+.sh-input:focus-visible,.sh-gpick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sh-hint{margin:10px 0 0;color:var(--faint);font-size:12px}
 .sh-res-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .sh-res{
@@ -297,6 +300,6 @@ html[lang="ar"] .sh-photo-add{font-family:var(--ar);font-size:13.5px}
 }
 html[lang="ar"] .sh-gpick{font-family:var(--ar);font-size:12px;padding:7px 9px 7px 22px;
   background-position:12px 13px,16px 13px}
-.sh-gpick:focus{outline:none;border-color:rgba(255,213,74,.55)}
+.sh-gpick:focus{border-color:rgba(255,213,74,.55)}
 .sh-chip-u{color:var(--dim)}
 .sh-chip-u i{background:#8A93A6}

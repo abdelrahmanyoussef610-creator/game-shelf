@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title data-ar="الصفحة مش موجودة - رف الألعاب" data-en="Not here - The game shelf">الصفحة مش موجودة - رف الألعاب</title>
+<meta name="theme-color" content="#0A0D14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230A0D14'/%3E%3Cpath d='M7 5h10v4a5 5 0 0 1-10 0z' fill='none' stroke='%23FFD54A' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M12 13v4M9 20h6M10 17h4' stroke='%23FFD54A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shelf.css">
+<style>
+  .nf-main{padding-block:64px}
+  .nf p.nf-code{margin:0;font:800 64px/1 var(--font);letter-spacing:-.03em;color:var(--gold)}
+  html[lang="ar"] .nf p.nf-code{font-family:var(--ar);letter-spacing:0}
+  .nf h1{margin:14px 0 0;font-size:clamp(22px,4vw,30px);line-height:1.25;letter-spacing:-.01em}
+  .nf p.nf-lead{margin:10px 0 0;color:var(--body);max-width:46ch}
+  .nf a.back{
+    display:inline-flex;align-items:center;gap:9px;margin-top:24px;min-height:46px;padding:0 20px;
+    border-radius:10px;background:var(--gold);color:#12151C;font-weight:700;font-size:13.5px;
+  }
+  .nf a.back:hover{filter:brightness(1.07)}
+  .nf a.back svg{display:block}
+  html[dir="rtl"] .nf a.back svg{transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<header class="sh-hdr">
+  <div class="sh-hdr-in">
+    <a class="sh-brand" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5H4.5a3 3 0 0 0 3 3.4M17 5h2.5a3 3 0 0 1-3 3.4"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/></svg><span class="t-ar">رف الألعاب</span><span class="t-en">The game shelf</span></a>
+    <button class="sh-lang" id="langbtn" type="button" aria-label="language"><span class="sh-lang-t">EN</span></button>
+  </div>
+</header>
+<main class="nf-main">
+  <section class="nf wrap">
+    <p class="nf-code">404</p>
+    <h1><span class="t-ar">الصفحة دي مش على الرف.</span><span class="t-en">That page is not on the shelf.</span></h1>
+    <p class="nf-lead"><span class="t-ar">الرابط اللي فتحته مش بيوصل لحاجة هنا. يمكن اتكتب غلط، أو الصفحة اتشالت. رف الألعاب نفسه شغال.</span><span class="t-en">The link you followed does not lead anywhere here. It may be mistyped, or the page may be gone. The shelf itself is fine.</span></p>
+    <a class="back" href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/></svg><span class="t-ar">رجّعني للرف</span><span class="t-en">Back to the shelf</span></a>
+  </section>
+</main>
+<footer class="sh-ftr">
+  <div class="wrap sh-ftr-in">
+    <p class="sh-ftr-name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5H4.5a3 3 0 0 0 3 3.4M17 5h2.5a3 3 0 0 1-3 3.4"/><path d="M12 13v4"/><path d="M9 20h6"/><path d="M10 17h4"/></svg><span class="t-ar">رف الألعاب</span><span class="t-en">The game shelf</span></p>
+    <p class="sh-ftr-year">© <span id="yr">2026</span></p>
+  </div>
+</footer>
+<script>
+/* This page stands on its own: it does not load the shelf's scripts, so it carries the
+   language switch itself, reading the same keys shelf.js uses. */
+(function () {
+  var html = document.documentElement;
+  var btn = document.getElementById('langbtn');
+  function pick() {
+    var l = '';
+    try { l = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {}
+    if (l !== 'ar' && l !== 'en') { try { l = localStorage.getItem('shelf_lang') || ''; } catch (e) {} }
+    return l === 'en' ? 'en' : 'ar';
+  }
+  function apply(l) {
+    html.setAttribute('data-lang', l);
+    html.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    html.setAttribute('lang', l);
+    var t = btn && btn.querySelector('.sh-lang-t');
+    if (t) t.textContent = l === 'ar' ? 'EN' : 'AR';
+    var ti = document.querySelector('title');
+    if (ti) ti.textContent = ti.getAttribute('data-' + l) || ti.textContent;
+  }
+  apply(pick());
+  if (btn) btn.addEventListener('click', function () {
+    var next = html.getAttribute('data-lang') === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('shelf_lang', next); } catch (e) {}
+    apply(next);
+  });
+  var y = document.getElementById('yr');
+  if (y) y.textContent = String(new Date().getFullYear());
+})();
+</script>
+</body>
+</html>
