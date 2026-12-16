@@ -25,7 +25,18 @@
     d.setAttribute('data-lang', l);
     d.setAttribute('lang', l);
     d.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
-    if (btn) btn.textContent = l === 'ar' ? 'EN' : 'ع';
+    /* the switch names the language it goes to, in a word: a lone Arabic letter in a
+       Latin button rendered as a stray glyph */
+    if (btn) {
+      var lab = btn.querySelector('.sh-lang-t');
+      if (lab) lab.textContent = l === 'ar' ? 'EN' : 'AR';
+      else btn.textContent = l === 'ar' ? 'EN' : 'AR';
+    }
+    var bell = document.getElementById('newsbtn');
+    if (bell) {
+      bell.setAttribute('aria-label', l === 'ar' ? 'الأخبار' : 'News');
+      bell.setAttribute('title', l === 'ar' ? 'الأخبار' : 'News');
+    }
     var name = NAME[l] || NAME.ar || NAME.en || '';
     var nodes = document.querySelectorAll('[data-name]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = name;
@@ -356,6 +367,28 @@
         '<span class="sh-news-meta">' + esc(it.source) + (when ? ' · ' + bi(when) : '') + '</span></li>';
     }).join('');
     sec.hidden = false;
+    markNews();
+  }
+
+  /* ---- the bell: it carries a dot while there is a headline newer than the last time
+     someone opened the news, and the dot is remembered in this browser ---- */
+  var NEWS_SEEN = 'shelf_news_seen';
+
+  function newestTime() {
+    var newest = 0;
+    (newsItems || []).forEach(function (it) {
+      var t = it.at ? Date.parse(it.at) : 0;
+      if (t > newest) newest = t;
+    });
+    return newest;
+  }
+
+  function markNews() {
+    var bell = document.getElementById('newsbtn');
+    if (!bell) return;
+    var seen = 0;
+    try { seen = Number(localStorage.getItem(NEWS_SEEN) || 0) || 0; } catch (e) {}
+    bell.classList.toggle('has-new', newestTime() > seen);
   }
 
   function loadNews() {
@@ -385,6 +418,19 @@
     if (!root.querySelector('[data-news-sec]')) return;
     if (newsItems) paintNews();
     else if (!newsAsked) { newsAsked = true; loadNews(); }
+  }
+
+  /* the bell opens the headlines and clears its dot */
+  var bellBtn = document.getElementById('newsbtn');
+  if (bellBtn) {
+    bellBtn.addEventListener('click', function () {
+      try { localStorage.setItem(NEWS_SEEN, String(Date.now())); } catch (e) {}
+      bellBtn.classList.remove('has-new');
+      var sec = document.getElementById('news');
+      if (!sec) return;
+      sec.hidden = false;
+      if (sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   window.SHELF_DRAW = draw;
