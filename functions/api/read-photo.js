@@ -159,17 +159,31 @@ async function readUnknown(env, image, lines) {
     'Include only the trophies listed here that you can actually find on the screen, and leave out the rest: ' +
     asked + '.';
 
+  /* The same question is asked in more than one shape: this model takes the picture as
+   * a data URI, as raw bytes, or as an image part in a chat message, and which of them
+   * the binding accepts is not something the page can know in advance. The first shape
+   * that answers wins, and nothing is invented when none of them does. */
   const shapes = [
-    { shape: 'uri', image: image },
-    { shape: 'bytes', image: bytesFromDataUri(image) }
+    { shape: 'uri', inputs: { prompt, image: image, max_tokens: 900, temperature: 0 } },
+    { shape: 'chat', inputs: { messages: [{ role: 'user', content: [
+        { type: 'text', text: prompt },
+        { type: 'image_url', image_url: { url: image } }
+      ] }], max_tokens: 900, temperature: 0 } },
+    { shape: 'bytes', inputs: { prompt, image: bytesFromDataUri(image), max_tokens: 900, temperature: 0 } }
   ];
 
   let answer = '', used = '', tries = [];
   for (const s of shapes) {
-    const inputs = { prompt, image: s.image, max_tokens: 900, temperature: 0 };
+    const inputs = s.inputs;
     let txt = '', err = '';
     try {
-      txt = await textOf(await env.AI.run(VISION_MODEL, inputs));
+      const res = await env.AI.run(VISION_MODEL, inputs);
+      txt = await textOf(res);
+      if (!txt) {
+        let k = null;
+        try { k = res && typeof res === 'object' ? Object.keys(res).slice(0, 8) : null; } catch (e) {}
+        if (k) err = 'empty:' + k.join(',');
+      }
       /* A model whose licence has not been accepted on this account answers with a
        * notice instead of a reading; accepting it once is enough, so it is done here and
        * the same question is asked again. */
