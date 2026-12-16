@@ -616,30 +616,24 @@
      model read, and only then does a row get a game and a grade. A name the model could
      not find on the screen keeps its row as it was. */
   function applyGuesses(picks, guesses) {
-    var left = picks.filter(function (p) { return !p.raw; });
-    var taken = [];
-    var n = 0;
+    /* the server answers by line, in the page's own words, so nothing has to be matched
+       by guesswork here */
+    var byLine = {};
     (guesses || []).forEach(function (g) {
-      if (!g || typeof g.name !== 'string' || typeof g.game !== 'string') return;
-      var name = g.name.trim();
-      var game = g.game.trim();
+      if (g && typeof g.line === 'string') byLine[norm(g.line)] = g;
+    });
+    var n = 0;
+    picks.forEach(function (p) {
+      if (p.raw) return;
+      var g = byLine[norm(p.line)];
+      if (!g) return;
+      /* a grey line under a trophy is not a trophy: it leaves the list instead of
+         sitting there as something nobody can add */
+      if (g.kind === 'description') { p.drop = 1; return; }
+      var name = String(g.line).trim();
+      var game = typeof g.game === 'string' ? g.game.trim() : '';
       if (!name || !game || !norm(game)) return;
-      var q = norm(name);
-      var best = -1, bestD = 1e9, i, l, d;
-      for (i = 0; i < left.length; i++) {
-        if (taken.indexOf(i) >= 0) continue;
-        l = norm(left[i].line);
-        if (!l) continue;
-        d = (l === q) ? 0 : ((l.indexOf(q) >= 0 || q.indexOf(l) >= 0) ? Math.abs(l.length - q.length) : lev(l, q));
-        if (d < bestD) { bestD = d; best = i; }
-      }
-      if (best < 0) return;
-      var limit = Math.max(3, Math.round(Math.max(q.length, norm(left[best].line).length) * 0.45));
-      if (bestD > limit) return;
-      taken.push(best);
-      var p = left[best];
       var c = catForName(game);
-      /* a trophy the catalogue does know keeps the catalogue's own grade */
       var grade = g.grade || 'bronze';
       if (c) {
         var inGame = matchInGame(name, c.id);
@@ -707,6 +701,7 @@
       PHOTO.busy = false;
       var seen = {};
       PHOTO.picks = out.picks.filter(function (p) {
+        if (p.drop) return false;
         var key = p.raw ? norm(p.raw) : 'x:' + norm(p.line);
         if (seen[key]) return false;
         seen[key] = 1;
