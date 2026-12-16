@@ -1,0 +1,35 @@
+{
+  "site": "رف الألعاب",
+  "home": "https://game-shelf-site.pages.dev/",
+  "canonical": "https://game-shelf-site.pages.dev/updates",
+  "prefix": "",
+  "title": "سجل التحديثات - رف الألعاب",
+  "description": "كل تحديث نزل في موقع رف الألعاب، بالتاريخ وبكلام بسيط. Every update that shipped on the game shelf site, with its date and what changed.",
+  "h1": "سجل التحديثات",
+  "lead_ar": "كل اللي نزل في الموقع، الأحدث فوق.",
+  "lead_en": "Everything that has shipped on the site, newest first.",
+  "theme": {
+    "bg": "#0A0D14",
+    "txt": "#EEF1FB",
+    "dim": "#A7B0CC",
+    "gold": "#FFD54A",
+    "line": "rgba(160,175,230,.14)"
+  },
+  "entries": [
+    {
+      "date": "2026-12-14",
+      "ar": "تروفيات Spider-Man Remastered اتظبطت على ٧٠ من ٧٩ من صور البلايستيشن اللي هو بعتها.",
+      "en": "The Spider-Man Remastered trophy count was corrected to 70 of 79 from the PS5 screenshots he sent."
+    },
+    {
+      "date": "2026-12-09",
+      "ar": "الموقع بقى لكل الناس: اللي بيفتحه بيلاقي رف فاضي ويكتب تروفياته هو، ورف عبدالرحمن ورا زرار في الأعلى. واتضاف: بحث التروفي (تكتب جزء من الاسم وهو يعرف اللعبة والدرجة)، وقراءة صورة لستة تروفيز، وأخبار البلايستيشن، ومقارنة الرف مع صاحبك بكود، وكتالوج ٥٩ لعبة بأسماء تروفياتها الحقيقية ودرجاتها.",
+      "en": "The site became public: a visitor opens an empty shelf and enters their own trophies, and Abdelrahman's own shelf sits behind one button at the top. Added: trophy search (type part of a name and it finds the game and the grade), reading a photo of a trophy list, PlayStation news, comparing shelves with a friend by code, and a catalogue of 59 games with their real trophy names and grades."
+    },
+    {
+      "date": "2026-12-08",
+      "ar": "أول نسخة من الرف نزلت: صفحة فيها ألعاب البلايستيشن اللي عنده، وتروفيات كل لعبة ونسبة الإنجاز.",
+      "en": "The first version of the shelf went live: a page with the PlayStation games he owns, each game's trophies and its completion."
+    }
+  ]
+}
