@@ -616,17 +616,29 @@
      model read, and only then does a row get a game and a grade. A name the model could
      not find on the screen keeps its row as it was. */
   function applyGuesses(picks, guesses) {
-    /* the server answers by line, in the page's own words, so nothing has to be matched
-       by guesswork here */
-    var byLine = {};
-    (guesses || []).forEach(function (g) {
-      if (g && typeof g.line === 'string') byLine[norm(g.line)] = g;
-    });
+    /* the model copies the line it answered for, so an exact match is the normal case;
+       a copy that drifted by a letter or two falls back to the nearest line */
+    var used = [];
+    function guessFor(p) {
+      var q = norm(p.line);
+      var exact = null, best = null, bestD = 1e9;
+      (guesses || []).forEach(function (g) {
+        if (!g || typeof g.line !== 'string' || used.indexOf(g) >= 0) return;
+        var gl = norm(g.line);
+        if (gl === q) exact = g;
+        var d = lev(gl, q);
+        if (d < bestD) { bestD = d; best = g; }
+      });
+      if (exact) return exact;
+      var lim = Math.max(2, Math.round(q.length * 0.3));
+      return bestD <= lim ? best : null;
+    }
     var n = 0;
     picks.forEach(function (p) {
       if (p.raw) return;
-      var g = byLine[norm(p.line)];
+      var g = guessFor(p);
       if (!g) return;
+      used.push(g);
       /* a grey line under a trophy is not a trophy: it leaves the list instead of
          sitting there as something nobody can add */
       if (g.kind === 'description') { p.drop = 1; return; }
