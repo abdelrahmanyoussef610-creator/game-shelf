@@ -157,25 +157,19 @@ function isLicenceError(msg) {
  * catalogue could not place. Answers with one guess per name it could find on screen;
  * a name it cannot find is left out, and the page keeps that row as it was. */
 async function readUnknown(env, image, lines) {
-  const asked = lines.map(function (l) { return '"' + String(l).replace(/"/g, '').slice(0, 80) + '"'; }).join(', ');
-  /* The model is asked for the colour it sees, not for a grade: the grade is worked out
-     from the colour here, so the answer is a reading rather than the model's opinion. It
-     is also asked which rows are trophies, because the first pass cannot tell a trophy
-     name from the grey description line under it. */
+  /* The lines are numbered and the answer is keyed by those numbers: asking the model to
+     copy a name back is what lost half the list, while a number it can always give. One
+     row is asked for per line, so a line it cannot read comes back marked, not missing. */
+  const numbered = lines.map(function (l, i) { return (i + 1) + '. ' + String(l).replace(/\s+/g, ' ').slice(0, 90); }).join('\n');
   const prompt =
     'This picture is a PlayStation trophy list. Answer with JSON only, no other words, in exactly this shape: ' +
-    '{"game":"<the game this trophy list belongs to>","rows":[{"line":"<one of the lines below, copied exactly>","kind":"<trophy|description>","colour":"<the colour of that row\'s trophy icon>"}]}. ' +
-    'The lines below were read off the screen and may mix trophy names with the grey description line under a trophy. ' +
-    'Say "trophy" for a line that is a trophy name, "description" for a grey line under a trophy, and copy the line exactly so it can be matched. ' +
+    '{"game":"<the game this trophy list belongs to>","rows":[{"i":<the number below>,"kind":"<trophy|description>","colour":"<the colour of that row\'s trophy icon>"}]}. ' +
+    'Give one row for every numbered line below, using its number. ' +
+    'Say "trophy" when the line is a trophy name, and "description" when it is a grey line under a trophy. ' +
     'For a trophy, say the colour you actually see on its small trophy icon: platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
     'If you cannot see the icon colour clearly, give an empty "colour" instead of a guess. ' +
-    'Include only lines from this list, and leave out the rest: ' +
-    asked + '.';
+    'The lines:\n' + numbered;
 
-  /* The same question is asked in more than one shape: this model takes the picture as
-   * a data URI, as raw bytes, or as an image part in a chat message, and which of them
-   * the binding accepts is not something the page can know in advance. The first shape
-   * that answers wins, and nothing is invented when none of them does. */
   const shapes = [
     { shape: 'uri', inputs: { prompt, image: image, max_tokens: 900, temperature: 0 } },
     { shape: 'chat', inputs: { messages: [{ role: 'user', content: [
@@ -224,14 +218,26 @@ async function readUnknown(env, image, lines) {
     : (obj && Array.isArray(obj.trophies) ? obj.trophies : []);
 
   const guesses = [];
+  const seen = {};
   if (game) {
-    for (const t of list.slice(0, 24)) {
+    for (const t of list.slice(0, 40)) {
       if (!t) continue;
-      const name = String(t.line || t.name || '').trim().slice(0, 120);
-      if (!name) continue;
-      if (String(t.kind || '').toLowerCase().indexOf('desc') === 0) continue;
+      /* the number is the line; the name comes from the page's own list, so a row can
+         never be filed under a name the model made up */
+      const idx = Number(t.i) - 1;
+      if (!(idx >= 0 && idx < lines.length)) continue;
+      if (seen[idx]) continue;
+      seen[idx] = 1;
+      const kind = String(t.kind || '').toLowerCase().indexOf('desc') === 0 ? 'description' : 'trophy';
       const grade = gradeOf(t.colour);
-      guesses.push({ name, game, colour: String(t.colour || '').slice(0, 40), grade, sure: !!grade });
+      guesses.push({
+        line: lines[idx],
+        game: game,
+        kind: kind,
+        colour: String(t.colour || '').slice(0, 40),
+        grade: grade,
+        sure: !!grade
+      });
     }
   }
   return { guesses, game, answer, used, tries };
