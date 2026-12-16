@@ -158,13 +158,18 @@ function isLicenceError(msg) {
  * a name it cannot find is left out, and the page keeps that row as it was. */
 async function readUnknown(env, image, lines) {
   const asked = lines.map(function (l) { return '"' + String(l).replace(/"/g, '').slice(0, 80) + '"'; }).join(', ');
+  /* The model is asked for the colour it sees, not for a grade: the grade is worked out
+     from the colour here, so the answer is a reading rather than the model's opinion. It
+     is also asked which rows are trophies, because the first pass cannot tell a trophy
+     name from the grey description line under it. */
   const prompt =
     'This picture is a PlayStation trophy list. Answer with JSON only, no other words, in exactly this shape: ' +
-    '{"game":"<the game this trophy list belongs to>","trophies":[{"name":"<trophy name as the screen writes it>","colour":"<the colour of that trophy icon>","grade":"<platinum|gold|silver|bronze>"}]}. ' +
-    'Look at the colour of the small trophy icon at the start of each row before you answer: ' +
-    'platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
-    'Say the colour you actually see in "colour", then the grade that colour means in "grade". ' +
-    'Include only the trophies listed here that you can actually find on the screen, and leave out the rest: ' +
+    '{"game":"<the game this trophy list belongs to>","rows":[{"line":"<one of the lines below, copied exactly>","kind":"<trophy|description>","colour":"<the colour of that row\'s trophy icon>"}]}. ' +
+    'The lines below were read off the screen and may mix trophy names with the grey description line under a trophy. ' +
+    'Say "trophy" for a line that is a trophy name, "description" for a grey line under a trophy, and copy the line exactly so it can be matched. ' +
+    'For a trophy, say the colour you actually see on its small trophy icon: platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
+    'If you cannot see the icon colour clearly, give an empty "colour" instead of a guess. ' +
+    'Include only lines from this list, and leave out the rest: ' +
     asked + '.';
 
   /* The same question is asked in more than one shape: this model takes the picture as
@@ -215,18 +220,18 @@ async function readUnknown(env, image, lines) {
 
   const obj = firstJson(answer);
   const game = obj && typeof obj.game === 'string' ? obj.game.trim().slice(0, 120) : '';
-  const list = obj && Array.isArray(obj.trophies) ? obj.trophies : [];
+  const list = obj && Array.isArray(obj.rows) ? obj.rows
+    : (obj && Array.isArray(obj.trophies) ? obj.trophies : []);
 
   const guesses = [];
   if (game) {
     for (const t of list.slice(0, 24)) {
-      if (!t || typeof t.name !== 'string') continue;
-      const name = t.name.trim().slice(0, 120);
+      if (!t) continue;
+      const name = String(t.line || t.name || '').trim().slice(0, 120);
       if (!name) continue;
-      /* the grade the model names wins; the colour it says it saw decides when it does not */
-      const grade = gradeOf(t.grade) || gradeOf(t.colour) || '';
-      if (!grade) continue;
-      guesses.push({ name, game, grade });
+      if (String(t.kind || '').toLowerCase().indexOf('desc') === 0) continue;
+      const grade = gradeOf(t.colour);
+      guesses.push({ name, game, colour: String(t.colour || '').slice(0, 40), grade, sure: !!grade });
     }
   }
   return { guesses, game, answer, used, tries };
