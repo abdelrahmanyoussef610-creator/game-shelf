@@ -135,10 +135,10 @@ async function readNames(env, image) {
  * Arabic; anything it does not name stays empty so the page can fall back to bronze. */
 function gradeOf(v) {
   const s = String(v == null ? '' : v).toLowerCase();
-  if (s.indexOf('platinum') >= 0 || s.indexOf('بلاتين') >= 0) return 'platinum';
-  if (s.indexOf('gold') >= 0 || s.indexOf('ذهب') >= 0) return 'gold';
-  if (s.indexOf('silver') >= 0 || s.indexOf('فض') >= 0) return 'silver';
-  if (s.indexOf('bronze') >= 0 || s.indexOf('برونز') >= 0) return 'bronze';
+  if (/platinum|blue|cyan|white|بلاتين/.test(s)) return 'platinum';
+  if (/gold|yellow|amber|ذهب|أصفر/.test(s)) return 'gold';
+  if (/silver|grey|gray|فض|رمادي/.test(s)) return 'silver';
+  if (/bronze|orange|brown|copper|برونز|برتقالي|بني/.test(s)) return 'bronze';
   return '';
 }
 
@@ -160,8 +160,10 @@ async function readUnknown(env, image, lines) {
   const asked = lines.map(function (l) { return '"' + String(l).replace(/"/g, '').slice(0, 80) + '"'; }).join(', ');
   const prompt =
     'This picture is a PlayStation trophy list. Answer with JSON only, no other words, in exactly this shape: ' +
-    '{"game":"<the game this trophy list belongs to>","trophies":[{"name":"<trophy name as the screen writes it>","grade":"<platinum|gold|silver|bronze>"}]}. ' +
-    '"grade" is the colour of that trophy\'s icon on the screen: platinum, gold, silver or bronze. ' +
+    '{"game":"<the game this trophy list belongs to>","trophies":[{"name":"<trophy name as the screen writes it>","colour":"<the colour of that trophy icon>","grade":"<platinum|gold|silver|bronze>"}]}. ' +
+    'Look at the colour of the small trophy icon at the start of each row before you answer: ' +
+    'platinum icons are pale blue-white, gold icons are yellow, silver icons are light grey, bronze icons are orange-brown. ' +
+    'Say the colour you actually see in "colour", then the grade that colour means in "grade". ' +
     'Include only the trophies listed here that you can actually find on the screen, and leave out the rest: ' +
     asked + '.';
 
@@ -221,7 +223,10 @@ async function readUnknown(env, image, lines) {
       if (!t || typeof t.name !== 'string') continue;
       const name = t.name.trim().slice(0, 120);
       if (!name) continue;
-      guesses.push({ name, game, grade: gradeOf(t.grade) || 'bronze' });
+      /* the grade the model names wins; the colour it says it saw decides when it does not */
+      const grade = gradeOf(t.grade) || gradeOf(t.colour) || '';
+      if (!grade) continue;
+      guesses.push({ name, game, grade });
     }
   }
   return { guesses, game, answer, used, tries };
