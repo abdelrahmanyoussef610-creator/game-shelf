@@ -56,6 +56,12 @@ async function textOf(r) {
   if (typeof r.response === 'string') return r.response;
   if (typeof r.answer === 'string') return r.answer;
   if (typeof r.description === 'string') return r.description;
+  /* the vision model answers as a chat completion: the words are in the first choice */
+  if (Array.isArray(r.choices) && r.choices[0]) {
+    const c = r.choices[0];
+    if (c && c.message && typeof c.message.content === 'string') return c.message.content;
+    if (c && typeof c.text === 'string') return c.text;
+  }
   if (typeof r.getReader === 'function') {
     const reader = r.getReader();
     const dec = new TextDecoder();
