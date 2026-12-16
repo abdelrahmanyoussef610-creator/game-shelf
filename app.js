@@ -132,11 +132,20 @@
     state.games.forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
     return out;
   }
+  /* a game the catalogue does not have keeps its name on the trophies added for it */
+  function gameName(cid) {
+    var g = catById[cid];
+    if (g) return g.name;
+    for (var i = 0; i < state.adds.length; i++) {
+      if (state.adds[i].cid === cid && typeof state.adds[i].gname === 'string') return state.adds[i].gname;
+    }
+    return cid;
+  }
   function guestList() {
     return guestCids().map(function (cid) {
       var g = catById[cid];
       var total = g && g.trophies ? g.trophies.length : null;
-      return { cid: cid, name: g ? g.name : cid, earned: addsFor(cid), total: total };
+      return { cid: cid, name: gameName(cid), earned: addsFor(cid), total: total };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   }
   function guestItems() {
@@ -346,7 +355,12 @@
   /* ---------------- reading a picture of a trophy list ----------------
      Nothing here files a trophy on its own. A picture comes back as names, each name is
      matched against the catalogue, and every match is shown with a tick box. The person
-     unticks what is wrong, then presses add. A wrong reading is visible, never silent. */
+     unticks what is wrong, then presses add. A wrong reading is visible, never silent.
+
+     A name the catalogue does not know is sent back with the same picture, and a vision
+     model on the server reads the game it belongs to and its grade off the screen. That
+     answer is a row in the same tick list, with the same tick box: nothing is filed
+     until the person presses add. */
   var PHOTO = { ready: false, picks: [], busy: false };
   var TROPHY_IDX = null;
 
@@ -438,6 +452,33 @@
     return best;
   }
 
+  /* the game a name the model read belongs to, if the catalogue has it */
+  function catForName(name) {
+    var q = norm(name);
+    if (!q) return null;
+    if (catByNorm[q]) return catByNorm[q];
+    var i, g, n, best = null, bestD = 1e9;
+    for (i = 0; i < CAT.length; i++) {
+      g = CAT[i];
+      n = norm(g.name);
+      if (!n) continue;
+      if (n.indexOf(q) >= 0 || q.indexOf(n) >= 0) {
+        var dl = Math.abs(n.length - q.length);
+        if (dl < bestD) { bestD = dl; best = g; }
+      }
+    }
+    if (best) return best;
+    var lim = Math.max(2, Math.floor(q.length * 0.25));
+    for (i = 0; i < CAT.length; i++) {
+      g = CAT[i];
+      n = norm(g.name);
+      if (Math.abs(n.length - q.length) > lim) continue;
+      var d = lev(q, n);
+      if (d <= lim && d < bestD) { bestD = d; best = g; }
+    }
+    return best;
+  }
+
   function shrink(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
@@ -476,6 +517,15 @@
           '<span class="sh-tick-g">' + bi({ ar: 'مش في الكتالوج', en: 'not in the catalogue' }) + '</span></li>';
       }
       var t = TYPE[p.t] || TYPE.bronze;
+      /* his own shelf is a fixed list, so a trophy for a game he does not list is shown
+         and left alone, the same way the typed entry shows it */
+      if (MODE === 'mine' && !ON[p.cid]) {
+        return '<li class="sh-res">' +
+          '<span class="sh-tick-n">' + esc(p.raw) + '</span>' +
+          '<span class="sh-tick-g">' + esc(p.gname || '') + '</span>' +
+          '<span class="sh-chip sh-chip-' + t.cls + '"><i></i>' + bi({ ar: t.ar, en: t.en }) + '</span>' +
+          '<span class="sh-off">' + bi({ ar: 'اللعبة مش على الرف', en: 'game not on the shelf' }) + '</span></li>';
+      }
       return '<li class="sh-res"><label class="sh-tick">' +
         '<input type="checkbox" data-pick="' + i + '" checked>' +
         '<span class="sh-tick-n">' + esc(p.raw) + '</span>' +
@@ -495,12 +545,16 @@
       if (!boxes[i].checked) continue;
       var p = PHOTO.picks[Number(boxes[i].getAttribute('data-pick'))];
       if (!p || !p.raw || !p.cid) continue;
+      if (MODE === 'mine' && !ON[p.cid]) continue;
       var dupe = false;
       for (var k = 0; k < state.adds.length; k++) {
         if (state.adds[k].cid === p.cid && norm(state.adds[k].n) === norm(p.raw)) { dupe = true; break; }
       }
       if (dupe) continue;
-      state.adds.push({ cid: p.cid, n: p.raw, t: p.t || 'bronze', at: Date.now() });
+      var rec = { cid: p.cid, n: p.raw, t: p.t || 'bronze', at: Date.now() };
+      /* a game the catalogue does not have carries its own name, so its card can be drawn */
+      if (!catById[p.cid] && p.gname) rec.gname = p.gname;
+      state.adds.push(rec);
       n++;
     }
     if (n) {
@@ -515,40 +569,117 @@
     }
   }
 
+  /* the names a picture gave, each one placed by the catalogue when it can be */
+  function picksFromNames(names) {
+    /* count which game the names mostly belong to */
+    var tally = {}, top = '', topN = 0;
+    names.forEach(function (line) {
+      var m0 = matchName(line);
+      if (!m0) return;
+      tally[m0.cid] = (tally[m0.cid] || 0) + 1;
+      if (tally[m0.cid] > topN) { topN = tally[m0.cid]; top = m0.cid; }
+    });
+    return names.map(function (line) {
+      var m = matchName(line);
+      if (top && topN > 1) { var alt = matchInGame(line, top); if (alt) m = alt; }
+      return m
+        ? { line: line, raw: m.raw, t: m.t, cid: m.cid, gname: m.gname }
+        : { line: line, raw: '', t: '', cid: '', gname: '' };
+    });
+  }
+
+  /* What the vision model read for the names the catalogue could not place. Each answer
+     is put on the line it belongs to, the catalogue is asked once more with the name the
+     model read, and only then does a row get a game and a grade. A name the model could
+     not find on the screen keeps its row as it was. */
+  function applyGuesses(picks, guesses) {
+    var left = picks.filter(function (p) { return !p.raw; });
+    var taken = [];
+    var n = 0;
+    (guesses || []).forEach(function (g) {
+      if (!g || typeof g.name !== 'string' || typeof g.game !== 'string') return;
+      var name = g.name.trim();
+      var game = g.game.trim();
+      if (!name || !game || !norm(game)) return;
+      var q = norm(name);
+      var best = -1, bestD = 1e9, i, l, d;
+      for (i = 0; i < left.length; i++) {
+        if (taken.indexOf(i) >= 0) continue;
+        l = norm(left[i].line);
+        if (!l) continue;
+        d = (l === q) ? 0 : ((l.indexOf(q) >= 0 || q.indexOf(l) >= 0) ? Math.abs(l.length - q.length) : lev(l, q));
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      if (best < 0) return;
+      var limit = Math.max(3, Math.round(Math.max(q.length, norm(left[best].line).length) * 0.45));
+      if (bestD > limit) return;
+      taken.push(best);
+      var p = left[best];
+      var c = catForName(game);
+      if (c) {
+        var inGame = matchInGame(name, c.id);
+        if (inGame) { p.raw = inGame.raw; p.t = inGame.t; p.cid = inGame.cid; p.gname = inGame.gname; }
+        else { p.raw = name; p.t = g.grade || 'bronze'; p.cid = c.id; p.gname = c.name; }
+      } else {
+        /* a game the catalogue does not have gets its own card when the trophy is added */
+        p.raw = name; p.t = g.grade || 'bronze'; p.cid = 'g:' + norm(game).replace(/ /g, '-'); p.gname = game; p.newgame = game;
+      }
+      p.ai = 1;
+      n++;
+    });
+    return n;
+  }
+
+  function statusLine(hits, ai) {
+    if (!hits) return L({ ar: 'مفيش ولا اسم اتطابق. جرّب صورة أوضح.', en: 'No name matched. Try a clearer picture.' });
+    if (ai) return L({
+      ar: 'لقيت ' + hits + ' تروفي، منهم ' + ai + ' اتقروا من الصورة. علّم اللي صح وزوّدهم.',
+      en: 'Found ' + hits + ', ' + ai + ' of them read from the picture. Tick the right ones and add them.'
+    });
+    return L({ ar: 'لقيت ' + hits + ' تروفي في الكتالوج. علّم اللي صح وزوّدهم.', en: 'Found ' + hits + ' in the catalogue. Tick the right ones and add them.' });
+  }
+
   function readPhoto(file) {
     if (PHOTO.busy) return;
     PHOTO.busy = true;
     PHOTO.picks = [];
     renderPicks();
     setPhotoStatus(L({ ar: 'بيقرا الصورة…', en: 'Reading the picture…' }));
+    var picture = '';
     shrink(file).then(function (image) {
+      picture = image;
       return fetch('/api/read-photo', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ image: image })
       }).then(function (r) { return r.json(); });
     }).then(function (j) {
-      PHOTO.busy = false;
       if (!j || !Array.isArray(j.names)) {
+        PHOTO.busy = false;
         setPhotoStatus(L({ ar: 'الصورة مقروتش. جرّب صورة أوضح.', en: 'That picture did not read. Try a clearer one.' }));
-        return;
+        return null;
       }
-      var seen = {};
-      /* count which game the names mostly belong to */
-      var tally = {}, top = '', topN = 0;
-      j.names.forEach(function (line) {
-        var m0 = matchName(line);
-        if (!m0) return;
-        tally[m0.cid] = (tally[m0.cid] || 0) + 1;
-        if (tally[m0.cid] > topN) { topN = tally[m0.cid]; top = m0.cid; }
+      var picks = picksFromNames(j.names);
+      var unknown = picks.filter(function (p) { return !p.raw; }).map(function (p) { return p.line; });
+      if (!unknown.length) return { picks: picks, ai: 0 };
+      /* the names the catalogue does not know go back with the same picture, and the
+         model on the server reads the game and the grade off the screen */
+      setPhotoStatus(L({ ar: 'بيدوّر على اللي مش في الكتالوج…', en: 'Looking up what the catalogue does not have…' }));
+      return fetch('/api/read-photo', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ image: picture, unknown: unknown.slice(0, 16) })
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        return { picks: picks, ai: applyGuesses(picks, r && r.guesses) };
+      }).catch(function () {
+        /* the second read is a bonus; the first one still stands */
+        return { picks: picks, ai: 0 };
       });
-      PHOTO.picks = j.names.map(function (line) {
-        var m = matchName(line);
-        if (top && topN > 1) { var alt = matchInGame(line, top); if (alt) m = alt; }
-        return m
-          ? { line: line, raw: m.raw, t: m.t, cid: m.cid, gname: m.gname }
-          : { line: line, raw: '', t: '', cid: '', gname: '' };
-      }).filter(function (p) {
+    }).then(function (out) {
+      if (!out) return;
+      PHOTO.busy = false;
+      var seen = {};
+      PHOTO.picks = out.picks.filter(function (p) {
         var key = p.raw ? norm(p.raw) : 'x:' + norm(p.line);
         if (seen[key]) return false;
         seen[key] = 1;
@@ -556,9 +687,7 @@
       });
       var hits = 0, i;
       for (i = 0; i < PHOTO.picks.length; i++) if (PHOTO.picks[i].raw) hits++;
-      setPhotoStatus(hits
-        ? L({ ar: 'لقيت ' + hits + ' تروفي في الكتالوج. علّم اللي صح وزوّدهم.', en: 'Found ' + hits + ' in the catalogue. Tick the right ones and add them.' })
-        : L({ ar: 'مفيش ولا اسم اتطابق. جرّب صورة أوضح.', en: 'No name matched. Try a clearer picture.' }));
+      setPhotoStatus(statusLine(hits, out.ai));
       renderPicks();
     }).catch(function () {
       PHOTO.busy = false;
